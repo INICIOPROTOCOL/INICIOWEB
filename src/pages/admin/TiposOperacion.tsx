@@ -57,28 +57,16 @@ const TiposOperacion: React.FC = () => {
     setLoading(true);
     try {
       if (editingId) {
-        console.log('[PUT] Editar tipo de operación:', {
-          url: `${API_URL}/tipos-operacion/${editingId}`,
-          payload: form
-        });
-        const response = await axios.put(`${API_URL}/tipos-operacion/${editingId}`, form);
-        console.log('[PUT] Respuesta backend:', response);
+        await axios.put(`${API_URL}/tipos-operacion/${editingId}`, form);
         showToast('Tipo de operación actualizado correctamente', 'success');
       } else {
-        console.log('[POST] Crear tipo de operación:', {
-          url: `${API_URL}/tipos-operacion`,
-          payload: form
-        });
-        const response = await axios.post(`${API_URL}/tipos-operacion`, form);
-        console.log('[POST] Respuesta backend:', response);
+        await axios.post(`${API_URL}/tipos-operacion`, form);
         showToast('Tipo de operación creado correctamente', 'success');
       }
       await fetchTipos();
       resetForm();
     } catch (error: any) {
-      console.error('Error al guardar:', error);
       if (error?.response) {
-        console.error('Backend response:', error.response.data);
         showToast(error.response.data?.message || 'Error al guardar tipo de operación', 'error');
       } else {
         showToast('Error al guardar tipo de operación', 'error');
@@ -99,17 +87,11 @@ const TiposOperacion: React.FC = () => {
     
     setLoading(true);
     try {
-      console.log('[DELETE] Eliminar tipo de operación:', {
-        url: `${API_URL}/tipos-operacion/${id}`
-      });
-      const response = await axios.delete(`${API_URL}/tipos-operacion/${id}`);
-      console.log('[DELETE] Respuesta backend:', response);
+      await axios.delete(`${API_URL}/tipos-operacion/${id}`);
       showToast('Tipo de operación eliminado correctamente', 'success');
       await fetchTipos();
     } catch (error: any) {
-      console.error('Error al eliminar:', error);
       if (error?.response) {
-        console.error('Backend response:', error.response.data);
         showToast(error.response.data?.message || 'Error al eliminar tipo de operación', 'error');
       } else {
         showToast('Error al eliminar tipo de operación', 'error');

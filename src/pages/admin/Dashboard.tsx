@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import { apiClient } from '@/lib/apiClient';
 
 const Dashboard: React.FC = () => {
   const [total, setTotal] = useState(0);
@@ -13,7 +11,7 @@ const Dashboard: React.FC = () => {
     const getData = async () => {
       setLoading(true);
       try {
-        const res = await axios.get(`${API_URL}/propiedades`);
+        const res = await apiClient.get(`/propiedades`);
         const propiedades = res.data.data || [];
         setTotal(propiedades.length);
         setEnVenta(propiedades.filter((p: any) => p.operaciones_propiedad?.some((op: any) => op.tipo_operacion?.nombre === 'venta')).length);

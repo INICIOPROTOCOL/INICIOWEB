@@ -142,9 +142,9 @@ const Propiedades: React.FC = () => {
           setAgenteActual(res.data[0].id);
         } else if (res.data && res.data.id) {
           setAgenteActual(res.data.id);
-        } else {
         }
-      } catch (err) {
+      } catch {
+        // Si falla la consulta, el formulario sigue sin agente asignado
       }
     };
     fetchAgenteId();

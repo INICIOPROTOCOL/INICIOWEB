@@ -65,8 +65,8 @@ const TiposOperacion: React.FC = () => {
       }
       await fetchTipos();
       resetForm();
-    } catch (error: any) {
-      if (error?.response) {
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
         showToast(error.response.data?.message || 'Error al guardar tipo de operación', 'error');
       } else {
         showToast('Error al guardar tipo de operación', 'error');
@@ -90,8 +90,8 @@ const TiposOperacion: React.FC = () => {
       await axios.delete(`${API_URL}/tipos-operacion/${id}`);
       showToast('Tipo de operación eliminado correctamente', 'success');
       await fetchTipos();
-    } catch (error: any) {
-      if (error?.response) {
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
         showToast(error.response.data?.message || 'Error al eliminar tipo de operación', 'error');
       } else {
         showToast('Error al eliminar tipo de operación', 'error');

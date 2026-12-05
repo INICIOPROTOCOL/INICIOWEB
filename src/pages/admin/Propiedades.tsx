@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { uploadImageToSupabase } from '@/lib/uploadImage';
+import { MAX_PROPERTY_IMAGES, uploadImageToSupabase, validateImageFile } from '@/lib/uploadImage';
 import { capitalizeAndFixAccent } from '@/utils/capitalize';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
@@ -116,10 +116,7 @@ interface PropiedadForm {
 const Propiedades: React.FC = () => {
   // Hook de autenticación debe ir aquí
   const { user: authUser } = useAuth();
-  const [propiedades, setPropiedades] = useState<Propiedad[]>(() => {
-    const cached = localStorage.getItem('admin_propiedades');
-    return cached ? JSON.parse(cached) : [];
-  });
+  const [propiedades, setPropiedades] = useState<Propiedad[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -145,9 +142,9 @@ const Propiedades: React.FC = () => {
           setAgenteActual(res.data[0].id);
         } else if (res.data && res.data.id) {
           setAgenteActual(res.data.id);
-        } else {
         }
-      } catch (err) {
+      } catch {
+        // Si falla la consulta, el formulario sigue sin agente asignado
       }
     };
     fetchAgenteId();
@@ -244,7 +241,6 @@ const Propiedades: React.FC = () => {
           }
         }
         setPropiedades(propsRes.data || []);
-        localStorage.setItem('admin_propiedades', JSON.stringify(propsRes.data || []));
         setTiposPropiedad(tiposRes.data || []);
         setUbicaciones(ubicRes.data || []);
         setCaracteristicas(caracRes.data || []);
@@ -262,7 +258,6 @@ const Propiedades: React.FC = () => {
         }
       } catch (error) {
         setPropiedades([]);
-        localStorage.removeItem('admin_propiedades');
         setTiposPropiedad([]);
         setUbicaciones([]);
         setCaracteristicas([]);
@@ -458,10 +453,28 @@ const Propiedades: React.FC = () => {
   // Manejar imágenes
   const handleImagenesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    const validFiles = files.filter(file => {
+      try {
+        validateImageFile(file);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    const availableSlots = Math.max(0, MAX_PROPERTY_IMAGES - form.imagenes.length);
+
+    if (validFiles.length !== files.length) {
+      showToast('Algunas imágenes fueron descartadas. Usá JPG, PNG o WebP de hasta 10 MB.', 'error');
+    }
+    if (validFiles.length > availableSlots) {
+      showToast(`Podés cargar hasta ${MAX_PROPERTY_IMAGES} imágenes por propiedad.`, 'error');
+    }
+
     setForm(prev => ({
       ...prev,
-      imagenes: [...prev.imagenes, ...files]
+      imagenes: [...prev.imagenes, ...validFiles.slice(0, availableSlots)]
     }));
+    e.target.value = '';
   };
 
   // Drag & Drop handlers
@@ -487,15 +500,26 @@ const Propiedades: React.FC = () => {
     e.stopPropagation();
     setIsDragging(false);
     
-    const files = Array.from(e.dataTransfer.files).filter(file => 
-      file.type.startsWith('image/')
-    );
+    const files = Array.from(e.dataTransfer.files).filter(file => {
+      try {
+        validateImageFile(file);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    const availableSlots = Math.max(0, MAX_PROPERTY_IMAGES - form.imagenes.length);
     
     if (files.length > 0) {
       setForm(prev => ({
         ...prev,
-        imagenes: [...prev.imagenes, ...files]
+        imagenes: [...prev.imagenes, ...files.slice(0, availableSlots)]
       }));
+      if (files.length > availableSlots) {
+        showToast(`Podés cargar hasta ${MAX_PROPERTY_IMAGES} imágenes por propiedad.`, 'error');
+      }
+    } else if (e.dataTransfer.files.length > 0) {
+      showToast('Las imágenes deben ser JPG, PNG o WebP de hasta 10 MB.', 'error');
     }
   };
 
@@ -696,7 +720,6 @@ const Propiedades: React.FC = () => {
       // 2️⃣ Invertir el estado actual
       const nuevoEstado = !estadoActual;
       
-      console.log(`🔄 Toggling destacada - Tokko ID: ${propiedad.tokko_id}, Estado actual: ${estadoActual}, Nuevo estado: ${nuevoEstado}`);
       
       // 3️⃣ Enviar el NUEVO estado al backend
       const response = await axios.patch(
@@ -715,9 +738,7 @@ const Propiedades: React.FC = () => {
         )
       );
       
-      console.log(`✅ Destacada actualizada a: ${response.data.propiedad.destacada}`);
     } catch (error) {
-      console.error('❌ Error al actualizar destacada:', error);
       const axiosError = error as { response?: { data?: { error?: string } } };
       const errorMessage = axiosError.response?.data?.error || 'Error al actualizar destacada';
       showToast(errorMessage, 'error');
@@ -1252,7 +1273,7 @@ const Propiedades: React.FC = () => {
                     type="file"
                     id="imagenes"
                     multiple
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     onChange={handleImagenesChange}
                     className="hidden"
                   />
@@ -1278,7 +1299,7 @@ const Propiedades: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => removeImagenExistente(index)}
-                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -1321,7 +1342,7 @@ const Propiedades: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => removeImagen(index)}
-                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -1496,7 +1517,7 @@ const Propiedades: React.FC = () => {
                       </h3>
                       <p className="text-sm text-gray-600 truncate">{propiedad.direccion}</p>
                     </div>
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-2">
+                    <div className="flex gap-1 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity duration-200 ml-2">
                       {/* Botón Toggle Destacada (solo para propiedades Tokko) */}
                       {propiedad.tokko_id && (
                         <Button

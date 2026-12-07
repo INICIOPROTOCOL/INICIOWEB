@@ -12,7 +12,6 @@ import {
   SelectGroup,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { MessageCircle, Home, ChevronUp, Filter, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import heroImage from '@/assets/hero-bg.jpg';
@@ -88,6 +87,7 @@ const Properties = () => {
   const [precioMin, setPrecioMin] = useState('');
   const [precioMax, setPrecioMax] = useState('');
   const [ubicacionSeleccionada, setUbicacionSeleccionada] = useState('');
+  const [sortBy, setSortBy] = useState('relevancia');
   const [tiposPropiedad, setTiposPropiedad] = useState<{ id: number; nombre: string }[]>([]);
   const [ubicaciones, setUbicaciones] = useState<{ ciudad: string; provincia: string; departamento?: string | null; cantidadUbicaciones?: number; cantidadPropiedades?: number }[]>([]);
   const [tiposOperacion, setTiposOperacion] = useState<{ id: number; nombre: string }[]>([]);
@@ -302,245 +302,222 @@ const Properties = () => {
     return matchesOperacion && matchesTipo && matchesUbicacion && matchesHabitaciones && matchesPrecio;
   });
 
+  const getPrecioOperacion = (p: Propiedad) => p.operaciones_propiedad?.[0]?.precio ?? 0;
+
+  const sortedProperties = [...filteredProperties].sort((a, b) => {
+    if (sortBy === 'precio_asc') return getPrecioOperacion(a) - getPrecioOperacion(b);
+    if (sortBy === 'precio_desc') return getPrecioOperacion(b) - getPrecioOperacion(a);
+    if (sortBy === 'recientes') {
+      return new Date(b.fecha_publicacion).getTime() - new Date(a.fecha_publicacion).getTime();
+    }
+    // Relevancia (default): destacadas primero, preservando el orden original entre ellas.
+    return (b.destacada ? 1 : 0) - (a.destacada ? 1 : 0);
+  });
+
   // production-ready: no debug output
 
 
   return (
     <div className="min-h-screen">
-      {/* Hero Section */}
-      <section 
-        className="relative min-h-[90vh] bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(/family-inicio.png)` }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-br from-[#022550]/85 via-[#022550]/60 to-[#ec520b]/20"></div>
-        <div className="relative z-10 flex flex-col justify-center min-h-[90vh] py-20">
-          {/* Título */}
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-12">
-            <div className="animate-fade-in">
-              <h1 className="text-4xl md:text-6xl font-bold text-white mb-6 font-poppins">
-                Propiedades
-              </h1>
-              <p className="text-xl sm:text-2xl text-white/90 mb-8 max-w-3xl mx-auto font-light font-montserrat">
-                Explora nuestra selección exclusiva de propiedades.
-              </p>
-            </div>
+      {/* Header compacto: presenta la sección sin ocupar media pantalla ni competir con el listado */}
+      <section className="bg-[#022550] py-5 sm:py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-white font-poppins">
+              Propiedades
+            </h1>
+            <p className="hidden sm:block text-sm text-white/70 font-montserrat mt-0.5">
+              Explorá nuestra selección exclusiva
+            </p>
           </div>
-
-          {/* Botón para mostrar filtros en mobile */}
-          <div className="absolute bottom-8 left-0 right-0 block lg:hidden">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-center">
-              <Button
-                className="bg-white/90 text-[#022550] font-semibold px-6 py-3 rounded-lg shadow-lg hover:bg-[#ec520b] hover:text-white transition-all duration-300"
-                onClick={() => setShowFiltersModal(true)}
-              >
-                <Filter className="mr-2 h-5 w-5" />
-                Mostrar filtros
-              </Button>
-            </div>
-          </div>
-
-          {/* Filtros visibles solo en desktop */}
-          <div className="absolute bottom-8 left-0 right-0 hidden lg:block">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <Card className="bg-white/10 backdrop-blur-md border-white/20 shadow-2xl">
-                <CardContent className="p-4 sm:p-6">
-                  <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 items-stretch">
-                    {/* Tipo de Operación */}
-                    <div className="flex-1">
-                      <label className="block text-sm font-medium text-white/90 mb-2 text-center lg:text-left font-montserrat">
-                        Tipo de Operación
-                      </label>
-                      <Select value={operacion} onValueChange={handleOperacionChange}>
-                        <SelectTrigger className="w-full bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 hover:bg-white/30 focus:bg-white/30 transition-all duration-300">
-                          <SelectValue placeholder="Todas" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            <SelectItem value="0">Todas</SelectItem>
-                            {tiposOperacion.map(op => (
-                              <SelectItem key={op.id} value={String(op.id)}>{op.id === 4 ? 'Compra' : op.nombre}</SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Tipo de Propiedad */}
-                    <div className="flex-1">
-                      <label className="block text-sm font-medium text-white/90 mb-2 text-center lg:text-left font-montserrat">
-                        Tipo de Propiedad
-                      </label>
-                      <Select value={tipo} onValueChange={handleTipoChange}>
-                        <SelectTrigger className="w-full bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 hover:bg-white/30 focus:bg-white/30 transition-all duration-300">
-                          <SelectValue placeholder="Todos los tipos" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            <SelectItem value="0">Todos los tipos</SelectItem>
-                            {tiposPropiedad.map(tp => (
-                              <SelectItem key={tp.id} value={String(tp.id)}>{tp.nombre}</SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Ubicación */}
-                    <div className="flex-[1.5]">
-                      <label className="block text-sm font-medium text-white/90 mb-2 text-center lg:text-left font-montserrat">
-                        Ubicación
-                      </label>
-                      <Select value={ubicacionSeleccionada} onValueChange={handleUbicacionChange}>
-                        <SelectTrigger className="w-full bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 hover:bg-white/30 focus:bg-white/30 transition-all duration-300">
-                          <SelectValue placeholder="Todas las ubicaciones" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            <SelectItem value="0">Todas las ubicaciones</SelectItem>
-                            {ubicaciones.map((ubi, index) => (
-                              <SelectItem key={`${ubi.ciudad}-${ubi.provincia}-${ubi.departamento}-${index}`} value={ubi.ciudad}>
-                                {`${ubi.ciudad} (${ubi.provincia})`}
-                                {ubi.cantidadPropiedades !== undefined && ubi.cantidadPropiedades > 0 && (
-                                  <span className="text-xs text-gray-400 ml-2">
-                                    • {ubi.cantidadPropiedades} {ubi.cantidadPropiedades === 1 ? 'prop.' : 'props.'}
-                                  </span>
-                                )}
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Habitaciones */}
-                    <div className="flex-1">
-                      <label className="block text-sm font-medium text-white/90 mb-2 text-center lg:text-left font-montserrat">
-                        Habitaciones
-                      </label>
-                      <Select value={habitaciones} onValueChange={(v) => setHabitaciones(v === '0' ? '' : v)}>
-                        <SelectTrigger className="w-full bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 hover:bg-white/30 focus:bg-white/30 transition-all duration-300">
-                          <SelectValue placeholder="Todas" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            <SelectItem value="0">Todas</SelectItem>
-                            {[1,2,3,4,5,6,7,8].map(n => (
-                              <SelectItem key={n} value={String(n)}>{String(n)}</SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Precio */}
-                    <div className="flex-1">
-                      <label className="block text-sm font-medium text-white/90 mb-2 text-center lg:text-left font-montserrat">
-                        Precio (rango)
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="number"
-                          className="w-1/2 bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 focus:bg-white/30 focus:ring-2 focus:ring-white/50 transition-all duration-300 rounded-lg px-3 py-2 text-sm"
-                          placeholder="Mín"
-                          value={precioMin}
-                          onChange={e => setPrecioMin(e.target.value)}
-                          min={0}
-                        />
-                        <span className="self-center text-white/70">-</span>
-                        <input
-                          type="number"
-                          className="w-1/2 bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 focus:bg-white/30 focus:ring-2 focus:ring-white/50 transition-all duration-300 rounded-lg px-3 py-2 text-sm"
-                          placeholder="Máx"
-                          value={precioMax}
-                          onChange={e => setPrecioMax(e.target.value)}
-                          min={0}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+          <span className="text-sm text-white/80 font-montserrat whitespace-nowrap">
+            {loading ? '...' : `${sortedProperties.length} ${sortedProperties.length === 1 ? 'propiedad' : 'propiedades'}`}
+          </span>
         </div>
       </section>
 
-      {/* Active Filters Chips (solo si hay filtros activos) */}
-      {getActiveFiltersCount() > 0 && (
-        <section className="py-4 bg-gray-50 border-b">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-            <div className="flex flex-wrap gap-2">
+      {/* Barra de filtros - compacta y sticky, no le roba protagonismo al listado */}
+      <section className="sticky top-16 z-30 bg-white border-b border-gray-200 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+          {/* Mobile: botón de filtros + orden, todo en una fila compacta */}
+          <div className="flex lg:hidden items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-[#022550] text-[#022550] hover:bg-[#022550] hover:text-white flex-1"
+              onClick={() => setShowFiltersModal(true)}
+            >
+              <Filter className="mr-2 h-4 w-4" />
+              Filtros
+              {getActiveFiltersCount() > 0 && (
+                <span className="ml-2 bg-[#ec520b] text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                  {getActiveFiltersCount()}
+                </span>
+              )}
+            </Button>
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger className="w-[150px] h-9 bg-white border-gray-300 text-gray-800 text-xs">
+                <SelectValue placeholder="Ordenar" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="relevancia">Relevancia</SelectItem>
+                  <SelectItem value="recientes">Más recientes</SelectItem>
+                  <SelectItem value="precio_asc">Precio: menor a mayor</SelectItem>
+                  <SelectItem value="precio_desc">Precio: mayor a menor</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Desktop: filtros inline, compactos, en una sola fila */}
+          <div className="hidden lg:flex gap-2.5 items-center">
+            <Select value={operacion} onValueChange={handleOperacionChange}>
+              <SelectTrigger className="w-[145px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
+                <SelectValue placeholder="Operación" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="0">Todas las operaciones</SelectItem>
+                  {tiposOperacion.map(op => (
+                    <SelectItem key={op.id} value={String(op.id)}>{op.id === 4 ? 'Compra' : op.nombre}</SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select value={tipo} onValueChange={handleTipoChange}>
+              <SelectTrigger className="w-[140px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
+                <SelectValue placeholder="Tipo" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="0">Todos los tipos</SelectItem>
+                  {tiposPropiedad.map(tp => (
+                    <SelectItem key={tp.id} value={String(tp.id)}>{tp.nombre}</SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select value={ubicacionSeleccionada} onValueChange={handleUbicacionChange}>
+              <SelectTrigger className="w-[170px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
+                <SelectValue placeholder="Ubicación" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="0">Todas las ubicaciones</SelectItem>
+                  {ubicaciones.map((ubi, index) => (
+                    <SelectItem key={`${ubi.ciudad}-${ubi.provincia}-${ubi.departamento}-${index}`} value={ubi.ciudad}>
+                      {`${ubi.ciudad} (${ubi.provincia})`}
+                      {ubi.cantidadPropiedades !== undefined && ubi.cantidadPropiedades > 0 && (
+                        <span className="text-xs text-gray-400 ml-2">
+                          • {ubi.cantidadPropiedades} {ubi.cantidadPropiedades === 1 ? 'prop.' : 'props.'}
+                        </span>
+                      )}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select value={habitaciones} onValueChange={(v) => setHabitaciones(v === '0' ? '' : v)}>
+              <SelectTrigger className="w-[115px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
+                <SelectValue placeholder="Habitaciones" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="0">Habitaciones</SelectItem>
+                  {[1,2,3,4,5,6,7,8].map(n => (
+                    <SelectItem key={n} value={String(n)}>{String(n)}</SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <div className="flex gap-1.5 items-center">
+              <input
+                type="number"
+                className="w-20 border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm text-gray-800"
+                placeholder="Mín."
+                value={precioMin}
+                onChange={e => setPrecioMin(e.target.value)}
+                min={0}
+              />
+              <span className="text-gray-400">-</span>
+              <input
+                type="number"
+                className="w-20 border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm text-gray-800"
+                placeholder="Máx."
+                value={precioMax}
+                onChange={e => setPrecioMax(e.target.value)}
+                min={0}
+              />
+            </div>
+
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger className="w-[170px] h-9 bg-white border-gray-300 text-gray-800 text-sm ml-auto">
+                <SelectValue placeholder="Ordenar por" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="relevancia">Relevancia</SelectItem>
+                  <SelectItem value="recientes">Más recientes</SelectItem>
+                  <SelectItem value="precio_asc">Precio: menor a mayor</SelectItem>
+                  <SelectItem value="precio_desc">Precio: mayor a menor</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Active Filters Chips (solo si hay filtros activos) - dentro de la misma barra, sin sección aparte */}
+        {getActiveFiltersCount() > 0 && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-2.5 flex items-center gap-2 flex-wrap border-t border-gray-100 pt-2.5">
+            <div className="flex flex-wrap gap-1.5">
               {operacion && (
-                <span className="bg-[#ec520b] text-white px-3 py-1 rounded-full text-sm">
-                  Operación: {getOperacionName(operacion)}
-                  <button
-                    onClick={() => handleOperacionChange('')}
-                    className="ml-2 text-white hover:text-gray-200"
-                  >
-                    ×
-                  </button>
+                <span className="bg-[#ec520b] text-white px-2.5 py-0.5 rounded-full text-xs flex items-center">
+                  {getOperacionName(operacion)}
+                  <button onClick={() => handleOperacionChange('')} className="ml-1.5 hover:text-gray-200">×</button>
                 </span>
               )}
               {tipo && (
-                <span className="bg-[#ec520b] text-white px-3 py-1 rounded-full text-sm">
-                  Tipo: {getTipoName(tipo)}
-                  <button
-                    onClick={() => handleTipoChange('')}
-                    className="ml-2 text-white hover:text-gray-200"
-                  >
-                    ×
-                  </button>
+                <span className="bg-[#ec520b] text-white px-2.5 py-0.5 rounded-full text-xs flex items-center">
+                  {getTipoName(tipo)}
+                  <button onClick={() => handleTipoChange('')} className="ml-1.5 hover:text-gray-200">×</button>
                 </span>
               )}
               {ubicacionSeleccionada && (
-                <span className="bg-[#ec520b] text-white px-3 py-1 rounded-full text-sm">
-                  Ubicación: {getUbicacionName(ubicacionSeleccionada)}
-                  <button
-                    onClick={() => handleUbicacionChange('')}
-                    className="ml-2 text-white hover:text-gray-200"
-                  >
-                    ×
-                  </button>
+                <span className="bg-[#ec520b] text-white px-2.5 py-0.5 rounded-full text-xs flex items-center">
+                  {getUbicacionName(ubicacionSeleccionada)}
+                  <button onClick={() => handleUbicacionChange('')} className="ml-1.5 hover:text-gray-200">×</button>
                 </span>
               )}
               {habitaciones && (
-                <span className="bg-[#ec520b] text-white px-3 py-1 rounded-full text-sm">
-                  Habitaciones: {habitaciones}
-                  <button
-                    onClick={() => setHabitaciones('')}
-                    className="ml-2 text-white hover:text-gray-200"
-                  >
-                    ×
-                  </button>
+                <span className="bg-[#ec520b] text-white px-2.5 py-0.5 rounded-full text-xs flex items-center">
+                  {habitaciones} hab.
+                  <button onClick={() => setHabitaciones('')} className="ml-1.5 hover:text-gray-200">×</button>
                 </span>
               )}
               {(precioMin || precioMax) && (
-                <span className="bg-[#ec520b] text-white px-3 py-1 rounded-full text-sm">
-                  Precio: {precioMin || '0'} - {precioMax || '∞'}
-                  <button
-                    onClick={() => {
-                      setPrecioMin('');
-                      setPrecioMax('');
-                    }}
-                    className="ml-2 text-white hover:text-gray-200"
-                  >
-                    ×
-                  </button>
+                <span className="bg-[#ec520b] text-white px-2.5 py-0.5 rounded-full text-xs flex items-center">
+                  {precioMin || '0'} - {precioMax || '∞'}
+                  <button onClick={() => { setPrecioMin(''); setPrecioMax(''); }} className="ml-1.5 hover:text-gray-200">×</button>
                 </span>
               )}
             </div>
             <button
               onClick={clearFilters}
-              className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm"
+              className="text-xs text-gray-500 hover:text-gray-700 underline ml-auto"
             >
               Limpiar filtros
             </button>
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
-  {/* Results Section */}
-  <section className="py-8 bg-gradient-to-b from-gray-50 to-white">
+  {/* Results Section - las cards son el foco visual, con espacio para respirar */}
+  <section className="py-8 sm:py-10 bg-gradient-to-b from-gray-50 to-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {loading ? (
             /* Loader */
@@ -552,9 +529,9 @@ const Properties = () => {
               <p className="mt-4 text-gray-600 font-medium font-montserrat">Cargando propiedades...</p>
               <p className="text-sm text-gray-500 mt-2 font-montserrat">Esto puede tomar unos segundos</p>
             </div>
-          ) : filteredProperties.length > 0 ? (
-            <div className={`grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3`}>
-              {filteredProperties.map(property => (
+          ) : sortedProperties.length > 0 ? (
+            <div className="grid gap-6 sm:gap-7 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {sortedProperties.map(property => (
                 <PropertyCard key={property.id} property={property} />
               ))}
             </div>
@@ -675,124 +652,120 @@ const Properties = () => {
             <DialogTitle className="text-lg font-poppins px-6 pt-6">Filtrar propiedades</DialogTitle>
           </DialogHeader>
           <div className="p-6">
-            <Card className="bg-white/10 backdrop-blur-md border-white/20 shadow-2xl">
-              <CardContent className="p-4 sm:p-6">
-                <div className="flex flex-col gap-4 lg:gap-6 items-stretch">
-                  {/* Tipo de Operación */}
-                  <div className="flex-1">
-                    <label className="block text-sm font-medium text-white/90 mb-2 text-center lg:text-left font-montserrat">
-                      Tipo de Operación
-                    </label>
-                    <Select value={operacion} onValueChange={handleOperacionChange}>
-                      <SelectTrigger className="w-full bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 hover:bg-white/30 focus:bg-white/30 transition-all duration-300">
-                        <SelectValue placeholder="Todas" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="0">Todas</SelectItem>
-                          {tiposOperacion.map(op => (
-                            <SelectItem key={op.id} value={String(op.id)}>{op.id === 4 ? 'Compra' : op.nombre}</SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
+            <div className="flex flex-col gap-4 items-stretch">
+              {/* Tipo de Operación */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
+                  Tipo de Operación
+                </label>
+                <Select value={operacion} onValueChange={handleOperacionChange}>
+                  <SelectTrigger className="w-full bg-white border-gray-300 text-gray-800">
+                    <SelectValue placeholder="Todas" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="0">Todas</SelectItem>
+                      {tiposOperacion.map(op => (
+                        <SelectItem key={op.id} value={String(op.id)}>{op.id === 4 ? 'Compra' : op.nombre}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                  {/* Tipo de Propiedad */}
-                  <div className="flex-1">
-                    <label className="block text-sm font-medium text-white/90 mb-2 text-center lg:text-left font-montserrat">
-                      Tipo de Propiedad
-                    </label>
-                    <Select value={tipo} onValueChange={handleTipoChange}>
-                      <SelectTrigger className="w-full bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 hover:bg-white/30 focus:bg-white/30 transition-all duration-300">
-                        <SelectValue placeholder="Todos los tipos" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="0">Todos los tipos</SelectItem>
-                          {tiposPropiedad.map(tp => (
-                            <SelectItem key={tp.id} value={String(tp.id)}>{tp.nombre}</SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
+              {/* Tipo de Propiedad */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
+                  Tipo de Propiedad
+                </label>
+                <Select value={tipo} onValueChange={handleTipoChange}>
+                  <SelectTrigger className="w-full bg-white border-gray-300 text-gray-800">
+                    <SelectValue placeholder="Todos los tipos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="0">Todos los tipos</SelectItem>
+                      {tiposPropiedad.map(tp => (
+                        <SelectItem key={tp.id} value={String(tp.id)}>{tp.nombre}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                  {/* Ubicación */}
-                  <div className="flex-[1.5]">
-                    <label className="block text-sm font-medium text-white/90 mb-2 text-center lg:text-left font-montserrat">
-                      Ubicación
-                    </label>
-                    <Select value={ubicacionSeleccionada} onValueChange={handleUbicacionChange}>
-                      <SelectTrigger className="w-full bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 hover:bg-white/30 focus:bg-white/30 transition-all duration-300">
-                        <SelectValue placeholder="Todas las ubicaciones" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="0">Todas las ubicaciones</SelectItem>
-                          {ubicaciones.map((ubi, index) => (
-                            <SelectItem key={`modal-${ubi.ciudad}-${ubi.provincia}-${ubi.departamento}-${index}`} value={ubi.ciudad}>
-                              {`${ubi.ciudad} (${ubi.provincia})`}
-                              {ubi.cantidadPropiedades !== undefined && ubi.cantidadPropiedades > 0 && (
-                                <span className="text-xs text-gray-400 ml-2">
-                                  • {ubi.cantidadPropiedades} {ubi.cantidadPropiedades === 1 ? 'prop.' : 'props.'}
-                                </span>
-                              )}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
+              {/* Ubicación */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
+                  Ubicación
+                </label>
+                <Select value={ubicacionSeleccionada} onValueChange={handleUbicacionChange}>
+                  <SelectTrigger className="w-full bg-white border-gray-300 text-gray-800">
+                    <SelectValue placeholder="Todas las ubicaciones" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="0">Todas las ubicaciones</SelectItem>
+                      {ubicaciones.map((ubi, index) => (
+                        <SelectItem key={`modal-${ubi.ciudad}-${ubi.provincia}-${ubi.departamento}-${index}`} value={ubi.ciudad}>
+                          {`${ubi.ciudad} (${ubi.provincia})`}
+                          {ubi.cantidadPropiedades !== undefined && ubi.cantidadPropiedades > 0 && (
+                            <span className="text-xs text-gray-400 ml-2">
+                              • {ubi.cantidadPropiedades} {ubi.cantidadPropiedades === 1 ? 'prop.' : 'props.'}
+                            </span>
+                          )}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                  {/* Habitaciones */}
-                  <div className="flex-1">
-                    <label className="block text-sm font-medium text-white/90 mb-2 text-center lg:text-left font-montserrat">
-                      Habitaciones
-                    </label>
-                    <Select value={habitaciones} onValueChange={(v) => setHabitaciones(v === '0' ? '' : v)}>
-                      <SelectTrigger className="w-full bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 hover:bg-white/30 focus:bg-white/30 transition-all duration-300">
-                        <SelectValue placeholder="Todas" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="0">Todas</SelectItem>
-                          {[1,2,3,4,5,6,7,8].map(n => (
-                            <SelectItem key={n} value={String(n)}>{String(n)}</SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
+              {/* Habitaciones */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
+                  Habitaciones
+                </label>
+                <Select value={habitaciones} onValueChange={(v) => setHabitaciones(v === '0' ? '' : v)}>
+                  <SelectTrigger className="w-full bg-white border-gray-300 text-gray-800">
+                    <SelectValue placeholder="Todas" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="0">Todas</SelectItem>
+                      {[1,2,3,4,5,6,7,8].map(n => (
+                        <SelectItem key={n} value={String(n)}>{String(n)}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                  {/* Precio */}
-                  <div className="flex-1">
-                    <label className="block text-sm font-medium text-white/90 mb-2 text-center lg:text-left font-montserrat">
-                      Precio (rango)
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="number"
-                        className="w-1/2 bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 focus:bg-white/30 focus:ring-2 focus:ring-white/50 transition-all duration-300 rounded-lg px-3 py-2 text-sm"
-                        placeholder="Mín"
-                        value={precioMin}
-                        onChange={e => setPrecioMin(e.target.value)}
-                        min={0}
-                      />
-                      <span className="self-center text-white/70">-</span>
-                      <input
-                        type="number"
-                        className="w-1/2 bg-white/20 backdrop-blur-sm border-white/30 text-white placeholder:text-white/70 focus:bg-white/30 focus:ring-2 focus:ring-white/50 transition-all duration-300 rounded-lg px-3 py-2 text-sm"
-                        placeholder="Máx"
-                        value={precioMax}
-                        onChange={e => setPrecioMax(e.target.value)}
-                        min={0}
-                      />
-                    </div>
-                  </div>
+              {/* Precio */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
+                  Precio (rango)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    className="w-1/2 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800"
+                    placeholder="Mín"
+                    value={precioMin}
+                    onChange={e => setPrecioMin(e.target.value)}
+                    min={0}
+                  />
+                  <span className="self-center text-gray-400">-</span>
+                  <input
+                    type="number"
+                    className="w-1/2 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800"
+                    placeholder="Máx"
+                    value={precioMax}
+                    onChange={e => setPrecioMax(e.target.value)}
+                    min={0}
+                  />
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
             <div className="flex justify-end mt-4">
               <Button

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/useToast';
-import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import { 
   Plus, 
   Edit2, 
@@ -14,8 +14,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 interface Ubicacion {
   id: number;
@@ -55,7 +53,7 @@ const Ubicaciones: React.FC = () => {
     const loadUbicaciones = async () => {
       setLoadingData(true);
       try {
-        const response = await axios.get(`${API_URL}/ubicaciones`);
+        const response = await apiClient.get(`/ubicaciones`);
         setUbicaciones(response.data || []);
       } catch (error) {
         console.error('Error al cargar ubicaciones:', error);
@@ -113,11 +111,11 @@ const Ubicaciones: React.FC = () => {
           barrio: payload.barrio,
           codigo_postal: payload.codigo_postal
         };
-        const response = await axios.put(`${API_URL}/ubicaciones/${editingId}`, updatePayload);
+        const response = await apiClient.put(`/ubicaciones/${editingId}`, updatePayload);
         showToast('Ubicación actualizada exitosamente', 'success');
       } else {
         // Crear nueva ubicación completa
-        const response = await axios.post(`${API_URL}/ubicaciones`, payload);
+        const response = await apiClient.post(`/ubicaciones`, payload);
         setUbicaciones(prev => [...prev, response.data]);
         showToast('Ubicación creada exitosamente', 'success');
       }
@@ -154,7 +152,7 @@ const Ubicaciones: React.FC = () => {
 
     setLoading(true);
     try {
-      await axios.delete(`${API_URL}/ubicaciones/${id}`);
+      await apiClient.delete(`/ubicaciones/${id}`);
       setUbicaciones(prev => prev.filter(ubicacion => ubicacion.id !== id));
       showToast('Ubicación eliminada exitosamente', 'success');
     } catch (error) {

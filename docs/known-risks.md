@@ -28,7 +28,7 @@
 
 ## Seguridad y acceso
 
-- `ProtectedRoute` protege navegación con Supabase Auth, pero las llamadas al backend observadas no adjuntan token.
+- `ProtectedRoute` solo protege la navegación; la autorización real la aplica el backend sobre el token que envía `apiClient`.
 - Uploads directos dependen de políticas correctas del bucket público.
 - El frontend consulta el agente por email y confía en la respuesta para `agente_id`.
 - No exponer webhook ni credenciales Make/Zapier/Drive en variables Vite.
@@ -39,10 +39,9 @@
 - El admin usa loader de pantalla completa durante cualquier guardado o toggle.
 - No hay progreso por imagen, cancelación ni recuperación de alta parcial.
 - Los filtros públicos se aplican después de descargar todas las propiedades.
-- No existe cliente API centralizado ni política común de errores/auth.
+- Las páginas públicas todavía no usan `apiClient`.
 - TanStack Query está montado, pero no se usa en los flujos inspeccionados.
-- `src/services/supabaseService.ts` parece heredado y no está importado.
-- TypeScript tiene `strict: false` y no hay script de tests.
+- TypeScript tiene `strict: false` y la cobertura de tests es mínima.
 - El build advierte claves duplicadas en el objeto de `src/utils/capitalize.ts`.
 - El bundle JS principal supera 500 kB minificado y Vite recomienda code splitting.
 - La base local de Browserslist/caniuse-lite está desactualizada.

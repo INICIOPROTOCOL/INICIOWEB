@@ -15,6 +15,7 @@ Vite solo expone al navegador variables con prefijo `VITE_`. No colocar secretos
 ## Observaciones
 
 - `VITE_API_URL` debe incluir `/api` si el despliegue lo requiere.
+- Si cambia el origen del backend, actualizar `connect-src` de la CSP en `vercel.json`.
 - El frontend no valida al iniciar que Supabase esté configurado.
 - Existe una referencia comentada a `VITE_GOOGLE_MAPS_API_KEY`, pero no es activa.
 - Make/Zapier/Drive no deben agregar secretos `VITE_*`; sus credenciales deben vivir en backend.

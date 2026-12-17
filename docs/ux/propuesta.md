@@ -37,4 +37,3 @@ Las capturas solicitadas quedan referenciadas en `docs/ux/before/` y `docs/ux/af
 | UX-5 | Optimización/CDN de imágenes responsive y formatos AVIF/WebP. | Alto / medio | Storage/CDN |
 | UX-6 | Auditoría automatizada de contraste, foco, teclado y lector de pantalla. | Medio / bajo | Playwright/Axe |
 | UX-7 | Code splitting de rutas públicas para reducir el bundle inicial. | Medio / medio | Medición Lighthouse |
-

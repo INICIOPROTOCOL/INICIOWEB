@@ -168,6 +168,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, onContact }) => {
         <img
           src={imageSrc}
           alt={titulo}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           className="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
         />

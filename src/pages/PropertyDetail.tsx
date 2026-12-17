@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useApiRequest } from '@/hooks/useApiRequest';
 import { useParams } from 'react-router-dom';
-import { MapPin, Home, Bed, Bath, Car, Square, Eye, ArrowLeft, ArrowRight, X, MessageCircle, Calendar, Check, CheckCircle, Ruler, Layers } from 'lucide-react';
+import { MapPin, Home, Bed, Bath, Car, Square, Eye, ArrowLeft, ArrowRight, X, MessageCircle, Calendar, Check, CheckCircle, Ruler, Layers, Heart, Share2 } from 'lucide-react';
 import { Tag } from 'lucide-react';
 import logoInicioBlanco from '@/assets/inicio_icono_blanco.svg';
 import propertyPlaceholder from '@/assets/property-placeholder.svg';
@@ -81,6 +81,8 @@ const PropertyDetail = () => {
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [toast, setToast] = useState<{ show: boolean; type: 'success' | 'error'; message: string }>({ show: false, type: 'success', message: '' });
   const [imageErrors, setImageErrors] = useState<Record<number, boolean>>({});
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [similarProperties, setSimilarProperties] = useState<PropiedadDetalle[]>([]);
   
   // Estados del formulario de visita (siempre abierto)
   const [visitForm, setVisitForm] = useState({
@@ -179,6 +181,44 @@ const PropertyDetail = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]); // Solo dependemos de 'slug'
+
+  useEffect(() => {
+    if (!propiedad) return;
+    const favoriteKey = `inicio:favoritos:${propiedad.id}`;
+    setIsFavorite(localStorage.getItem(favoriteKey) === 'true');
+    document.title = `${propiedad.titulo} | Inicio Inmobiliaria`;
+    const canonicalUrl = window.location.href;
+    const imageUrl = propiedad.imagenes_propiedad?.[0]?.url_imagen || `${window.location.origin}/logo_grande_fondo_azul.png`;
+    const price = propiedad.operaciones_propiedad?.[0];
+    const description = propiedad.descripcion?.replace(/<[^>]+>/g, '').slice(0, 155) || `Conocé ${propiedad.titulo} en Inicio Inmobiliaria.`;
+    const setMeta = (property: string, content: string) => {
+      let tag = document.head.querySelector(`meta[property="${property}"]`) as HTMLMetaElement | null;
+      if (!tag) { tag = document.createElement('meta'); tag.setAttribute('property', property); document.head.appendChild(tag); }
+      tag.content = content;
+    };
+    setMeta('og:title', propiedad.titulo);
+    setMeta('og:description', `${price ? formatPriceStatic(price.precio, price.moneda) : 'Precio a consultar'} · ${description}`);
+    setMeta('og:image', imageUrl);
+    setMeta('og:url', canonicalUrl);
+    setMeta('og:type', 'website');
+    let jsonLd = document.getElementById('property-jsonld');
+    if (!jsonLd) { jsonLd = document.createElement('script'); jsonLd.id = 'property-jsonld'; jsonLd.setAttribute('type', 'application/ld+json'); document.head.appendChild(jsonLd); }
+    jsonLd.textContent = JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'RealEstateListing', name: propiedad.titulo,
+      description, url: canonicalUrl, image: imageUrl,
+      datePosted: propiedad.fecha_publicacion, address: { '@type': 'PostalAddress', addressLocality: propiedad.ubicaciones?.ciudad, addressRegion: propiedad.ubicaciones?.provincia },
+      offers: price ? { '@type': 'Offer', price: price.precio, priceCurrency: price.moneda } : undefined,
+    });
+    return () => { document.getElementById('property-jsonld')?.remove(); };
+  }, [propiedad]);
+
+  useEffect(() => {
+    if (!propiedad) return;
+    axios.get(`${API_URL}/propiedades`).then(({ data }) => {
+      const list = Array.isArray(data) ? data : data?.properties || [];
+      setSimilarProperties(list.filter((item: PropiedadDetalle) => item.id !== propiedad.id && item.tipos_propiedad?.nombre === propiedad.tipos_propiedad?.nombre).slice(0, 3));
+    }).catch(() => setSimilarProperties([]));
+  }, [propiedad]);
 
 
   // Ordenar imágenes: principal primero, luego por orden
@@ -297,10 +337,10 @@ const PropertyDetail = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex justify-center items-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin h-12 w-12 border-4 border-[#ec520b] border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-gray-600 font-montserrat">Cargando propiedad...</p>
+      <div className="min-h-screen bg-gray-50 px-4 py-6 lg:px-8">
+        <div className="mx-auto max-w-7xl animate-pulse grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 h-[280px] sm:h-[440px] rounded-2xl bg-gray-200" />
+          <div className="rounded-2xl bg-white p-6 space-y-4"><div className="h-5 w-24 rounded bg-gray-200" /><div className="h-10 w-3/4 rounded bg-gray-200" /><div className="h-5 w-full rounded bg-gray-200" /><div className="grid grid-cols-2 gap-3"><div className="h-14 rounded bg-gray-100" /><div className="h-14 rounded bg-gray-100" /></div><div className="h-12 rounded bg-gray-200" /></div>
         </div>
       </div>
     );
@@ -482,8 +522,27 @@ ${visitForm.mensaje ? `
 
   // WhatsApp link con mensaje personalizado y link directo
   const propertyUrl = window.location.href;
-  const whatsappMessage = `Hola! Estoy interesado en la propiedad: ${propiedad.titulo}. Puedes ver la propiedad aquí: ${propertyUrl}`;
+  const propertyCode = propiedad.tokko_id || propiedad.id;
+  const whatsappMessage = `Hola! Me interesa la propiedad ${propiedad.titulo} (código ${propertyCode}). ¿Podemos coordinar? ${propertyUrl}`;
   const whatsappLink = `https://wa.me/5493515155669?text=${encodeURIComponent(whatsappMessage)}`;
+  const toggleFavorite = () => {
+    const next = !isFavorite;
+    setIsFavorite(next);
+    localStorage.setItem(`inicio:favoritos:${propiedad.id}`, String(next));
+    showToast('success', next ? 'Propiedad guardada en favoritos' : 'Propiedad quitada de favoritos');
+  };
+  const coveredArea = Number(propiedad.area_construida || 0);
+  const totalArea = Number(propiedad.area_total || propiedad.superficie_lote || 0);
+  const pricePerM2 = operacionPrincipal && (coveredArea || totalArea) ? operacionPrincipal.precio / (coveredArea || totalArea) : 0;
+  const facts = [
+    { label: tipoOperacionNombre, icon: <Home className="h-4 w-4" /> },
+    { label: operacionPrincipal ? formatPrice(operacionPrincipal.precio, operacionPrincipal.moneda) : 'Precio a consultar', icon: <Tag className="h-4 w-4" /> },
+    ...(coveredArea ? [{ label: `${formatNumber(coveredArea)} m² cubiertos`, icon: <Layers className="h-4 w-4" /> }] : []),
+    ...(totalArea ? [{ label: `${formatNumber(totalArea)} m² totales`, icon: <Square className="h-4 w-4" /> }] : []),
+    ...(isValidNumber(propiedad.habitaciones) ? [{ label: `${formatNumber(propiedad.habitaciones)} dormitorios`, icon: <Bed className="h-4 w-4" /> }] : []),
+    ...(isValidNumber(propiedad.banos) ? [{ label: `${formatNumber(propiedad.banos)} baños`, icon: <Bath className="h-4 w-4" /> }] : []),
+    ...(isValidNumber(propiedad.garages) ? [{ label: `${formatNumber(propiedad.garages)} cocheras`, icon: <Car className="h-4 w-4" /> }] : []),
+  ];
 
 
 
@@ -637,6 +696,7 @@ ${visitForm.mensaje ? `
                   <img
                     src={getImageUrl(imagenes[0], 0)}
                     alt={propiedad.titulo}
+                    sizes="(max-width: 1024px) 100vw, 66vw"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     onError={() => handleImageError(0)}
                     loading="lazy"
@@ -663,6 +723,7 @@ ${visitForm.mensaje ? `
                         <img
                           src={getImageUrl(imagenes[1], 1)}
                           alt={`${propiedad.titulo} - Imagen 2`}
+                          sizes="(max-width: 640px) 50vw, 33vw"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           onError={() => handleImageError(1)}
                           loading="lazy"
@@ -680,6 +741,7 @@ ${visitForm.mensaje ? `
                         <img
                           src={getImageUrl(imagenes[2], 2)}
                           alt={`${propiedad.titulo} - Imagen 3`}
+                          sizes="(max-width: 640px) 50vw, 33vw"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           onError={() => handleImageError(2)}
                           loading="lazy"
@@ -785,6 +847,15 @@ ${visitForm.mensaje ? `
               </div>
             )}
 
+            {similarProperties.length > 0 && (
+              <section className="mt-6" aria-labelledby="similares-title">
+                <div className="flex items-end justify-between mb-3"><div><p className="text-xs uppercase tracking-widest text-[#ec520b] font-semibold">También puede interesarte</p><h2 id="similares-title" className="text-xl font-bold text-[#022550] font-poppins">Propiedades similares</h2></div><a href="/propiedades" className="text-sm text-[#022550] underline underline-offset-4">Ver todas</a></div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {similarProperties.map((similar) => <a key={similar.id} href={`/propiedad/${similar.slug || similar.id}`} className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ec520b]"><div className="aspect-[4/3] bg-gray-100"><img src={similar.imagenes_propiedad?.[0]?.url_imagen || propertyPlaceholder} alt={similar.titulo} loading="lazy" className="h-full w-full object-cover transition-transform group-hover:scale-105" /></div><div className="p-3"><p className="line-clamp-2 text-sm font-semibold text-[#022550]">{similar.titulo}</p><p className="mt-1 text-xs text-gray-500">{similar.ubicaciones?.ciudad || 'Ubicación a consultar'}</p></div></a>)}
+                </div>
+              </section>
+            )}
+
           </div>
 
           {/* Property Info Section */}
@@ -797,6 +868,7 @@ ${visitForm.mensaje ? `
                     {tipoOperacionNombre}
                   </span>
                 )}
+                <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={async () => {
@@ -820,10 +892,12 @@ ${visitForm.mensaje ? `
                   aria-label="Compartir propiedad"
                   title="Compartir propiedad"
                 >
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342a3 3 0 100 2.316m0-2.316a3 3 0 100-2.316m0 2.316l6.632 3.316m-6.632-5.632l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 8.632a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
-                  </svg>
+                  <Share2 className="h-5 w-5" />
                 </button>
+                <button type="button" onClick={toggleFavorite} className={`p-1.5 transition-colors ${isFavorite ? 'text-[#ec520b]' : 'text-gray-400 hover:text-[#ec520b]'}`} aria-label={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'} title="Guardar favorito">
+                  <Heart className="h-5 w-5" fill={isFavorite ? 'currentColor' : 'none'} />
+                </button>
+                </div>
               </div>
 
               {/* Precio, protagonista */}
@@ -832,6 +906,10 @@ ${visitForm.mensaje ? `
                   {formatPrice(operacionPrincipal.precio, operacionPrincipal.moneda)}
                 </div>
               )}
+              {pricePerM2 > 0 && <p className="text-sm text-gray-500 mt-1">{formatPrice(pricePerM2, operacionPrincipal?.moneda || 'USD')} por m²</p>}
+              <div className="mt-4 flex flex-wrap gap-2" aria-label="Datos principales de la propiedad">
+                {facts.map((fact, index) => <span key={`${fact.label}-${index}`} className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-700"><span className="text-[#ec520b]">{fact.icon}</span>{fact.label}</span>)}
+              </div>
               {operacionPrincipal && !operacionPrincipal.disponible && (
                 <p className="text-red-600 text-sm font-medium mt-1">No disponible</p>
               )}
@@ -1073,6 +1151,10 @@ const formatNumber = (value: string | number | null | undefined): string => {
   if (!isValidNumber(value)) return '';
   return typeof value === 'string' ? value : String(value);
 };
+
+const formatPriceStatic = (price: number, currency: string): string => new Intl.NumberFormat('es-AR', {
+  style: 'currency', currency: currency === 'USD' ? 'USD' : 'ARS', minimumFractionDigits: 0, maximumFractionDigits: 0,
+}).format(price);
 
 
 

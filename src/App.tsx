@@ -5,6 +5,7 @@ import AdminHome from "@/pages/admin";
 import Dashboard from "@/pages/admin/Dashboard";
 import TiposOperacion from "@/pages/admin/TiposOperacion";
 import Propiedades from "@/pages/admin/Propiedades";
+import Leads from "@/pages/admin/Leads";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -119,6 +120,7 @@ const App = () => (
                   <Route index element={<AdminHome />} />
                   <Route path="dashboard" element={<Dashboard />} />
                   <Route path="propiedades" element={<Propiedades />} />
+                  <Route path="leads" element={<Leads />} />
                   <Route path="tipos" element={<TiposPropiedad />} />
                   <Route path="tipos-operacion" element={<TiposOperacion />} />
                   <Route path="ubicaciones" element={<Ubicaciones />} />

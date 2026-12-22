@@ -16,6 +16,7 @@ import { trackClickWhatsApp, trackGenerateLead, trackViewProperty } from '@/util
 import { buildTrackingEnvelope } from '@/utils/trackingAttribution';
 // import { GoogleMap, Marker, useJsApiLoader } from '@react-google-maps/api';
 import { capitalizeAndFixAccent, capitalizeTitle } from '@/utils/capitalize';
+import { sanitizeHtml } from '@/utils/sanitizeHtml';
 
 interface PropiedadDetalle {
   id: number;
@@ -629,46 +630,41 @@ ${visitForm.mensaje ? `
       )}
 
       {/* Main Content Mejorado */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Nueva Galería Mejorada: imagen principal grande + 2 miniaturas + contador */}
-          <div className="lg:col-span-2">
+          <div className="order-2 lg:order-1 lg:col-span-2">
             {imagenes.length > 0 ? (
-              <div className="space-y-4">
-                {/* Imagen Principal - Extra Grande */}
+              <div className="space-y-3">
+                {/* Imagen Principal - fluida en altura según pantalla */}
                 <div
-                  className="relative rounded-2xl overflow-hidden cursor-pointer group shadow-2xl border-4 border-[#022550] h-[400px] bg-white"
+                  className="relative rounded-2xl overflow-hidden cursor-pointer group shadow-md border border-gray-200 h-[260px] sm:h-[360px] lg:h-[440px] bg-white"
                   onClick={() => { setCurrentImageIndex(0); setIsGalleryOpen(true); }}
                 >
                   <img
                     src={getImageUrl(imagenes[0], 0)}
                     alt={propiedad.titulo}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     onError={() => handleImageError(0)}
                     loading="lazy"
                   />
                   {/* Overlay con degradado para mejor visibilidad del texto */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
-                  
+
                   {/* Badge de Ver Galería - Mejorado */}
                   <div className="absolute top-4 right-4 bg-[#ec520b] text-white px-4 py-2 rounded-full text-sm font-semibold shadow-lg flex items-center gap-2 opacity-90 group-hover:opacity-100 transition-opacity">
                     <Eye className="h-4 w-4" />
                     Ver galería ({imagenes.length})
                   </div>
-                  
-                  {/* Indicador de imagen principal */}
-                  <div className="absolute bottom-4 left-4 bg-black/50 text-white px-3 py-1 rounded-full text-sm font-medium">
-                    Imagen principal
-                  </div>
                 </div>
 
                 {/* Miniaturas - Solo 2 imágenes medianas + contador */}
                 {imagenes.length > 1 && (
-                  <div className="grid grid-cols-3 gap-4 h-[140px]">
+                  <div className="grid grid-cols-3 gap-3 h-[90px] sm:h-[120px]">
                     {/* Primera miniatura */}
                     {imagenes[1] && (
                       <div
-                        className="rounded-xl overflow-hidden cursor-pointer group relative shadow-lg border-2 border-[#ec520b]/30 bg-white transition-all duration-300 hover:shadow-xl hover:border-[#ec520b]"
+                        className="rounded-xl overflow-hidden cursor-pointer group relative shadow-sm border border-gray-200 bg-white transition-shadow duration-300 hover:shadow-md"
                         onClick={() => { setCurrentImageIndex(1); setIsGalleryOpen(true); }}
                       >
                         <img
@@ -678,17 +674,14 @@ ${visitForm.mensaje ? `
                           onError={() => handleImageError(1)}
                           loading="lazy"
                         />
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
-                        <div className="absolute bottom-2 right-2 bg-[#022550] text-white text-xs px-2 py-1 rounded-md opacity-90">
-                          2
-                        </div>
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
                       </div>
                     )}
-                    
+
                     {/* Segunda miniatura */}
                     {imagenes[2] && (
                       <div
-                        className="rounded-xl overflow-hidden cursor-pointer group relative shadow-lg border-2 border-[#ec520b]/30 bg-white transition-all duration-300 hover:shadow-xl hover:border-[#ec520b]"
+                        className="rounded-xl overflow-hidden cursor-pointer group relative shadow-sm border border-gray-200 bg-white transition-shadow duration-300 hover:shadow-md"
                         onClick={() => { setCurrentImageIndex(2); setIsGalleryOpen(true); }}
                       >
                         <img
@@ -698,37 +691,33 @@ ${visitForm.mensaje ? `
                           onError={() => handleImageError(2)}
                           loading="lazy"
                         />
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
-                        <div className="absolute bottom-2 right-2 bg-[#022550] text-white text-xs px-2 py-1 rounded-md opacity-90">
-                          3
-                        </div>
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
                       </div>
                     )}
-                    
-                    {/* Botón Ver Más - Diseño premium */}
+
+                    {/* Botón Ver Más */}
                     <div
-                      className="rounded-xl cursor-pointer group relative shadow-lg bg-gradient-to-br from-[#ec520b] to-[#022550] text-white transition-all duration-300 hover:shadow-xl hover:scale-105 flex flex-col items-center justify-center"
+                      className="rounded-xl cursor-pointer group relative shadow-sm bg-[#022550] text-white transition-shadow duration-300 hover:shadow-md flex flex-col items-center justify-center"
                       onClick={() => setIsGalleryOpen(true)}
                     >
                       <div className="text-center">
-                        <div className="text-2xl font-bold mb-1">+{imagenes.length - 3}</div>
+                        <div className="text-xl sm:text-2xl font-bold mb-0.5">+{imagenes.length - 3}</div>
                         <div className="text-xs font-medium opacity-90">más fotos</div>
                       </div>
-                      <div className="absolute inset-0 bg-white/0 group-hover:bg-white/10 rounded-xl transition-colors duration-300" />
                     </div>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="w-full h-[400px] bg-gradient-to-br from-gray-100 to-gray-200 rounded-2xl flex flex-col items-center justify-center border-4 border-gray-300 border-dashed">
-                <Home className="h-20 w-20 text-gray-400 mb-4" />
-                <p className="text-gray-500 text-lg font-medium font-montserrat">Sin imágenes disponibles</p>
+              <div className="w-full h-[260px] sm:h-[360px] bg-gray-50 rounded-2xl flex flex-col items-center justify-center border border-dashed border-gray-300">
+                <Home className="h-16 w-16 text-gray-300 mb-3" />
+                <p className="text-gray-400 text-base font-medium font-montserrat">Sin imágenes disponibles</p>
               </div>
             )}
 
             {/* Descripción debajo de las imágenes */}
             {propiedad.descripcion && (
-              <div className="mt-8 bg-white rounded-2xl shadow-lg p-8 border-2 border-[#022550]/10">
+              <div className="mt-6 bg-white rounded-2xl shadow-sm p-6 sm:p-8 border border-gray-200">
                 <h2 className="text-2xl font-bold text-[#022550] mb-6 flex items-center gap-2 font-poppins">
                   <Eye className="h-6 w-6 text-[#ec520b]" />
                   Descripción
@@ -749,32 +738,32 @@ ${visitForm.mensaje ? `
                             prose-a:text-[#ec520b] prose-a:hover:text-[#022550] prose-a:transition-colors prose-a:underline
                             prose-blockquote:border-l-4 prose-blockquote:border-[#ec520b] prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:text-gray-600
                             prose-code:text-[#022550] prose-code:bg-gray-100 prose-code:px-1 prose-code:rounded"
-                  dangerouslySetInnerHTML={{ __html: propiedad.descripcion }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(propiedad.descripcion) }}
                 />
               </div>
             )}
 
             {/* Características agrupadas por tipo, bien separadas, con iconos */}
             {Object.keys(caracteristicasPorTipo).length > 0 && (
-              <div className="mt-8">
-                <h2 className="text-2xl font-bold text-[#022550] mb-6 text-center flex items-center justify-center gap-2 font-poppins">
-                  <Check className="h-6 w-6 text-green-600" />
-                  Características de la propiedad
+              <div className="mt-6 bg-white rounded-2xl shadow-sm p-6 sm:p-8 border border-gray-200">
+                <h2 className="text-xl sm:text-2xl font-bold text-[#022550] mb-5 flex items-center gap-2 font-poppins">
+                  <Check className="h-5 w-5 text-green-600" />
+                  Características
                 </h2>
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-5">
                   {Object.entries(caracteristicasPorTipo).map(([tipo, caracteristicas]) => (
-                    <div key={tipo} className="bg-white rounded-xl shadow p-6 border-2 border-[#ec520b]/10">
-                      <h3 className="text-lg font-semibold text-[#ec520b] mb-2 border-b border-gray-100 pb-1 flex items-center gap-2">
-                        <Tag className="h-5 w-5 text-[#022550]" />
+                    <div key={tipo}>
+                      <h3 className="text-sm font-semibold text-[#ec520b] uppercase tracking-wide mb-2.5 flex items-center gap-1.5">
+                        <Tag className="h-4 w-4" />
                         {capitalizeTitle(tipo)}
                       </h3>
                       <div className="flex flex-wrap gap-2">
                         {caracteristicas.map((caracteristica, index) => (
                           <span
                             key={index}
-                            className="inline-flex items-center gap-1 bg-[#022550]/10 text-[#022550] text-sm px-4 py-2 rounded-full shadow"
+                            className="inline-flex items-center gap-1.5 bg-gray-50 text-gray-700 text-sm px-3 py-1.5 rounded-full border border-gray-200"
                           >
-                            <Check className="h-4 w-4 text-green-600" />
+                            <Check className="h-3.5 w-3.5 text-green-600" />
                             {caracteristica}
                           </span>
                         ))}
@@ -787,10 +776,10 @@ ${visitForm.mensaje ? `
 
             {/* Mapa de ubicación - Leaflet */}
             {propiedad.latitud && propiedad.longitud && (
-              <div className="mt-8">
-                <h2 className="text-2xl font-bold text-[#022550] mb-6 flex items-center gap-2 font-poppins">
-                  <MapPin className="h-6 w-6 text-[#ec520b]" />
-                  Ubicación en el mapa
+              <div className="mt-6 bg-white rounded-2xl shadow-sm p-4 sm:p-6 border border-gray-200">
+                <h2 className="text-xl sm:text-2xl font-bold text-[#022550] mb-4 flex items-center gap-2 font-poppins">
+                  <MapPin className="h-5 w-5 text-[#ec520b]" />
+                  Ubicación
                 </h2>
                 <PropertyMap
                   latitude={propiedad.latitud}
@@ -805,16 +794,62 @@ ${visitForm.mensaje ? `
 
           </div>
 
-          {/* Property Info Section (sin cambios) */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg shadow-lg p-6">
+          {/* Property Info Section */}
+          <div className="order-1 lg:order-2 lg:col-span-1">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-6 lg:sticky lg:top-20">
+              {/* Operación y compartir */}
+              <div className="flex items-center justify-between mb-3">
+                {tipoOperacionNombre && (
+                  <span className="bg-[#ec520b] text-white px-3 py-1 rounded-full text-xs font-medium">
+                    {tipoOperacionNombre}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const shareUrl = window.location.href;
+                    if (navigator.share) {
+                      try {
+                        await navigator.share({ title: propiedad.titulo, url: shareUrl });
+                        return;
+                      } catch {
+                        // usuario canceló el share nativo, seguimos al fallback
+                      }
+                    }
+                    try {
+                      await navigator.clipboard.writeText(shareUrl);
+                      showToast('success', 'Enlace copiado al portapapeles');
+                    } catch {
+                      // no-op: si tampoco hay clipboard, no bloqueamos la acción
+                    }
+                  }}
+                  className="text-gray-400 hover:text-[#022550] transition-colors p-1.5 -mr-1.5"
+                  aria-label="Compartir propiedad"
+                  title="Compartir propiedad"
+                >
+                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342a3 3 0 100 2.316m0-2.316a3 3 0 100-2.316m0 2.316l6.632 3.316m-6.632-5.632l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 8.632a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Precio, protagonista */}
+              {operacionPrincipal && (
+                <div className="text-3xl font-bold text-[#022550] font-poppins">
+                  {formatPrice(operacionPrincipal.precio, operacionPrincipal.moneda)}
+                </div>
+              )}
+              {operacionPrincipal && !operacionPrincipal.disponible && (
+                <p className="text-red-600 text-sm font-medium mt-1">No disponible</p>
+              )}
+
               {/* Title and Location */}
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#022550] mb-2 font-poppins">
+              <h1 className="text-lg sm:text-xl font-semibold text-gray-800 mt-2 font-poppins">
                 {propiedad.titulo}
               </h1>
-              
-              <div className="flex items-center text-gray-600 mb-4">
-                <MapPin className="h-4 w-4 mr-1" />
+
+              <div className="flex items-center text-gray-500 mt-1.5">
+                <MapPin className="h-4 w-4 mr-1.5 text-[#ec520b] shrink-0" />
                 <span className="text-sm">
                   {propiedad.direccion}
                   {propiedad.ubicaciones?.ciudad && `, ${propiedad.ubicaciones.ciudad}`}
@@ -822,121 +857,89 @@ ${visitForm.mensaje ? `
                 </span>
               </div>
 
-              {/* Price and Operation Type */}
-              {operacionPrincipal && (
-                <div className="mb-6">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-3xl font-bold text-[#ec520b]">
-                      {formatPrice(operacionPrincipal.precio, operacionPrincipal.moneda)}
-                    </span>
-                   <span className="bg-[#022550] text-white px-3 py-1 rounded-full text-sm font-medium">
-                    {tipoOperacionNombre}
-                  </span>
-                  </div>
-                  {propiedad.tipos_propiedad && (
-                    <p className="text-gray-600 text-sm">
-                      {capitalizeAndFixAccent(propiedad.tipos_propiedad.nombre)}
-                    </p>
-                  )}
-                  {!operacionPrincipal.disponible && (
-                    <p className="text-red-600 text-sm font-medium mt-1">No disponible</p>
-                  )}
-                </div>
+              {propiedad.tipos_propiedad && (
+                <p className="text-gray-400 text-xs uppercase tracking-wide mt-1">
+                  {capitalizeAndFixAccent(propiedad.tipos_propiedad.nombre)}
+                </p>
               )}
 
-              {/* Physical Characteristics Icons - CORREGIDO para no mostrar 0s */}
-              <div className="grid grid-cols-2 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
-                {/* Superficie de lote */}
-                {isValidNumber(propiedad.superficie_lote) && (
-                  <div className="flex items-center gap-2">
-                    <Square className="h-5 w-5 text-[#ec520b]" />
-                    <span className="text-sm font-medium">{formatNumber(propiedad.superficie_lote)} m² lote</span>
+              {/* Barra compacta de características - mismo lenguaje visual que las cards de listado */}
+              {(() => {
+                const infoStats: { icon: React.ReactNode; label: string }[] = [];
+                if (isValidNumber(propiedad.habitaciones)) {
+                  infoStats.push({ icon: <Bed className="h-4 w-4" />, label: `${formatNumber(propiedad.habitaciones)} hab.` });
+                }
+                if (isValidNumber(propiedad.banos)) {
+                  infoStats.push({ icon: <Bath className="h-4 w-4" />, label: `${formatNumber(propiedad.banos)} baños` });
+                }
+                if (isValidNumber(propiedad.garages)) {
+                  infoStats.push({ icon: <Car className="h-4 w-4" />, label: `${formatNumber(propiedad.garages)} coch.` });
+                }
+                if (isValidNumber(propiedad.area_construida)) {
+                  infoStats.push({ icon: <Layers className="h-4 w-4" />, label: `${formatNumber(propiedad.area_construida)} m² cub.` });
+                }
+                if (isValidNumber(propiedad.superficie_lote)) {
+                  infoStats.push({ icon: <Square className="h-4 w-4" />, label: `${formatNumber(propiedad.superficie_lote)} m² lote` });
+                } else if (isValidNumber(propiedad.area_total)) {
+                  infoStats.push({ icon: <Square className="h-4 w-4" />, label: `${formatNumber(propiedad.area_total)} m² totales` });
+                }
+                if (isValidNumber(propiedad.frente) && isValidNumber(propiedad.fondo)) {
+                  infoStats.push({ icon: <Ruler className="h-4 w-4" />, label: `${formatNumber(propiedad.frente)}x${formatNumber(propiedad.fondo)}m` });
+                }
+                if (infoStats.length === 0) return null;
+                return (
+                  <div className="grid grid-cols-2 gap-2 mt-5">
+                    {infoStats.map((stat, index) => (
+                      <div key={index} className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2.5">
+                        <span className="text-[#ec520b]">{stat.icon}</span>
+                        <span className="text-sm font-medium text-gray-700">{stat.label}</span>
+                      </div>
+                    ))}
                   </div>
-                )}
-                
-                {/* Dimensiones del lote */}
-                {isValidNumber(propiedad.frente) && isValidNumber(propiedad.fondo) && (
-                  <div className="flex items-center gap-2">
-                    <Ruler className="h-5 w-5 text-[#022550]" />
-                    <span className="text-sm font-medium">{formatNumber(propiedad.frente)} x {formatNumber(propiedad.fondo)} m</span>
-                  </div>
-                )}
-                
-                {/* Superficie total - solo si no hay superficie_lote */}
-                {isValidNumber(propiedad.area_total) && !isValidNumber(propiedad.superficie_lote) && (
-                  <div className="flex items-center gap-2">
-                    <Square className="h-5 w-5 text-[#ec520b]" />
-                    <span className="text-sm font-medium">{formatNumber(propiedad.area_total)} m² totales</span>
-                  </div>
-                )}
-                
-                {/* Superficie construida */}
-                {isValidNumber(propiedad.area_construida) && (
-                  <div className="flex items-center gap-2">
-                    <Layers className="h-5 w-5 text-[#022550]" />
-                    <span className="text-sm font-medium">{formatNumber(propiedad.area_construida)} m² cubiertos</span>
-                  </div>
-                )}
-                
-                {/* Habitaciones */}
-                {isValidNumber(propiedad.habitaciones) && (
-                  <div className="flex items-center gap-2">
-                    <Bed className="h-5 w-5 text-[#ec520b]" />
-                    <span className="text-sm font-medium">{formatNumber(propiedad.habitaciones)} hab.</span>
-                  </div>
-                )}
-
-                {/* Baños */}
-                {isValidNumber(propiedad.banos) && (
-                  <div className="flex items-center gap-2">
-                    <Bath className="h-5 w-5 text-[#ec520b]" />
-                    <span className="text-sm font-medium">{formatNumber(propiedad.banos)} baños</span>
-                  </div>
-                )}
-
-                {/* Cocheras */}
-                {isValidNumber(propiedad.garages) && (
-                  <div className="flex items-center gap-2">
-                    <Car className="h-5 w-5 text-[#ec520b]" />
-                    <span className="text-sm font-medium">{formatNumber(propiedad.garages)} cocheras</span>
-                  </div>
-                )}
-              </div>
+                );
+              })()}
 
               {/* Action Buttons */}
-              <div className="space-y-3 mb-6">
-	                <a
-	                  href={whatsappLink}
-	                  target="_blank"
-	                  rel="noopener noreferrer"
-	                  onClick={() => trackClickWhatsApp({
-	                    location: 'property_detail_sidebar',
-	                    property_id: propiedad.id,
-	                    property_title: propiedad.titulo,
-	                  })}
-	                  className="w-full bg-[#ec520b] hover:bg-[#022550] text-white py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all duration-300 font-medium"
-	                >
+              <div className="space-y-2.5 mt-5 mb-6">
+                <a
+                  href={whatsappLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackClickWhatsApp({
+                    location: 'property_detail_sidebar',
+                    property_id: propiedad.id,
+                    property_title: propiedad.titulo,
+                  })}
+                  className="w-full bg-[#25D366] hover:bg-[#1ebe57] text-white py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors duration-200 font-medium shadow-sm"
+                >
                   <MessageCircle className="h-5 w-5" />
                   Consultar por WhatsApp
+                </a>
+                <a
+                  href="#solicitar-visita"
+                  className="w-full border border-[#022550] text-[#022550] hover:bg-[#022550] hover:text-white py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors duration-200 font-medium"
+                >
+                  <Calendar className="h-5 w-5" />
+                  Agendar visita
                 </a>
               </div>
 
               {/* Visit Form - Always Expanded */}
-              <Card className="mb-6">
-                <CardContent className="p-4">
-                  <h3 className="text-lg font-semibold text-[#022550] mb-4 flex items-center gap-2">
-                    <Calendar className="h-5 w-5 text-[#ec520b]" />
-                    Solicitar Visita
+              <Card id="solicitar-visita" className="mb-2 border border-gray-200 shadow-sm rounded-2xl scroll-mt-24">
+                <CardContent className="p-4 sm:p-5">
+                  <h3 className="text-base font-semibold text-[#022550] mb-4 flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-[#ec520b]" />
+                    Solicitar visita
                   </h3>
-                  <form onSubmit={handleVisitFormSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 gap-4">
+                  <form onSubmit={handleVisitFormSubmit} className="space-y-3">
+                    <div className="grid grid-cols-1 gap-3">
                       <div>
                         <Input
                           placeholder="Nombre completo"
                           value={visitForm.nombre}
                           onChange={(e) => setVisitForm(prev => ({ ...prev, nombre: e.target.value }))}
                           required
-                          className="border-gray-300 focus:border-[#ec520b]"
+                          className="border-gray-300 focus:border-[#ec520b] rounded-lg"
                         />
                       </div>
                       <div>
@@ -946,7 +949,7 @@ ${visitForm.mensaje ? `
                           value={visitForm.celular}
                           onChange={(e) => setVisitForm(prev => ({ ...prev, celular: e.target.value }))}
                           required
-                          className="border-gray-300 focus:border-[#ec520b]"
+                          className="border-gray-300 focus:border-[#ec520b] rounded-lg"
                         />
                       </div>
                       <div>
@@ -956,7 +959,7 @@ ${visitForm.mensaje ? `
                           value={visitForm.email}
                           onChange={(e) => setVisitForm(prev => ({ ...prev, email: e.target.value }))}
                           required
-                          className="border-gray-300 focus:border-[#ec520b]"
+                          className="border-gray-300 focus:border-[#ec520b] rounded-lg"
                         />
                       </div>
                       <div>
@@ -966,7 +969,7 @@ ${visitForm.mensaje ? `
                           value={visitForm.fecha_preferida}
                           onChange={(e) => setVisitForm(prev => ({ ...prev, fecha_preferida: e.target.value }))}
                           required
-                          className="border-gray-300 focus:border-[#ec520b]"
+                          className="border-gray-300 focus:border-[#ec520b] rounded-lg"
                         />
                       </div>
                       <div>
@@ -975,16 +978,16 @@ ${visitForm.mensaje ? `
                           value={visitForm.mensaje}
                           onChange={(e) => setVisitForm(prev => ({ ...prev, mensaje: e.target.value }))}
                           rows={3}
-                          className="border-gray-300 focus:border-[#ec520b]"
+                          className="border-gray-300 focus:border-[#ec520b] rounded-lg"
                         />
                       </div>
                     </div>
                     <Button
                       type="submit"
-                      className="w-full bg-[#022550] hover:bg-[#ec520b] text-white transition-all duration-300"
+                      className="w-full bg-[#022550] hover:bg-[#ec520b] text-white transition-colors duration-200 rounded-lg"
                     >
                       <Calendar className="h-4 w-4 mr-2" />
-                      Enviar Solicitud
+                      Enviar solicitud
                     </Button>
                   </form>
                 </CardContent>
@@ -992,6 +995,33 @@ ${visitForm.mensaje ? `
             </div>
           </div>
         </div>
+
+        {/* Barra de acción fija en mobile: siempre visible, no depende de scroll para encontrar el CTA */}
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] px-3 py-2.5 flex gap-2">
+          <a
+            href="#solicitar-visita"
+            className="flex-1 border border-[#022550] text-[#022550] py-2.5 rounded-xl flex items-center justify-center gap-1.5 text-sm font-medium"
+          >
+            <Calendar className="h-4 w-4" />
+            Agendar visita
+          </a>
+          <a
+            href={whatsappLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackClickWhatsApp({
+              location: 'property_detail_mobile_bar',
+              property_id: propiedad.id,
+              property_title: propiedad.titulo,
+            })}
+            className="flex-1 bg-[#25D366] hover:bg-[#1ebe57] text-white py-2.5 rounded-xl flex items-center justify-center gap-1.5 text-sm font-medium"
+          >
+            <MessageCircle className="h-4 w-4" />
+            WhatsApp
+          </a>
+        </div>
+        {/* Espaciador para que la barra fija no tape contenido al final, solo en mobile */}
+        <div className="lg:hidden h-16" />
 
         {/* 
         Mejoras implementadas en la galería:
@@ -1016,7 +1046,7 @@ ${visitForm.mensaje ? `
         - Mejor accesibilidad y UX
       */}
 
-      {/* Floating WhatsApp Button (sin cambios) */}
+      {/* Floating WhatsApp Button - oculto en mobile, ahí lo reemplaza la barra fija inferior */}
 	      <a
 	        href={whatsappLink}
 	        target="_blank"
@@ -1026,7 +1056,7 @@ ${visitForm.mensaje ? `
 	          property_id: propiedad.id,
 	          property_title: propiedad.titulo,
 	        })}
-	        className="fixed bottom-6 right-6 bg-green-500 hover:bg-green-600 text-white p-4 rounded-full shadow-lg transition-all duration-300 z-40 group"
+	        className="hidden lg:flex fixed bottom-6 right-6 bg-green-500 hover:bg-green-600 text-white p-4 rounded-full shadow-lg transition-all duration-300 z-40 group"
 	      >
         <MessageCircle className="h-6 w-6" />
         <span className="absolute bottom-full right-0 mb-2 px-3 py-1 bg-gray-800 text-white text-sm rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">

@@ -117,21 +117,14 @@ const Ubicaciones: React.FC = () => {
         showToast('Ubicación actualizada exitosamente', 'success');
       } else {
         // Crear nueva ubicación completa
-        console.log('[POST] Crear ubicación:', {
-          url: `${API_URL}/ubicaciones`,
-          payload
-        });
         const response = await axios.post(`${API_URL}/ubicaciones`, payload);
-        console.log('[POST] Respuesta backend:', response);
         setUbicaciones(prev => [...prev, response.data]);
         showToast('Ubicación creada exitosamente', 'success');
       }
       
       resetForm();
     } catch (error) {
-      console.error('Error al guardar ubicación:', error);
       if (error?.response) {
-        console.error('Backend response:', error.response.data);
         showToast(error.response.data?.message || 'Error al guardar ubicación', 'error');
       } else {
         showToast('Error al guardar ubicación', 'error');
@@ -165,7 +158,6 @@ const Ubicaciones: React.FC = () => {
       setUbicaciones(prev => prev.filter(ubicacion => ubicacion.id !== id));
       showToast('Ubicación eliminada exitosamente', 'success');
     } catch (error) {
-      console.error('Error al eliminar ubicación:', error);
       showToast('Error al eliminar ubicación', 'error');
     }
     setLoading(false);

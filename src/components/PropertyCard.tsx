@@ -1,5 +1,4 @@
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MapPin, Bed, Bath, Square, Car, MessageCircle, Eye, Layers, Ruler } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -134,8 +133,33 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, onContact }) => {
     return typeof value === 'string' ? value : String(value);
   };
 
+  // Lista de stats disponibles, en el orden que se muestran en la barra compacta
+  const stats: { icon: React.ReactNode; label: string }[] = [];
+  if (isValidNumber(property.habitaciones)) {
+    stats.push({ icon: <Bed className="h-3.5 w-3.5" />, label: `${formatNumber(property.habitaciones)} hab` });
+  }
+  if (isValidNumber(property.banos)) {
+    stats.push({ icon: <Bath className="h-3.5 w-3.5" />, label: `${formatNumber(property.banos)} baños` });
+  }
+  if (isValidNumber(property.garages)) {
+    stats.push({ icon: <Car className="h-3.5 w-3.5" />, label: `${formatNumber(property.garages)} coch.` });
+  }
+  if (isValidNumber(property.area_construida)) {
+    stats.push({ icon: <Layers className="h-3.5 w-3.5" />, label: `${formatNumber(property.area_construida)} m² cub.` });
+  }
+  if (isValidNumber(property.superficie_lote)) {
+    stats.push({ icon: <Square className="h-3.5 w-3.5" />, label: `${formatNumber(property.superficie_lote)} m² lote` });
+  } else if (isValidNumber(property.area_total)) {
+    stats.push({ icon: <Square className="h-3.5 w-3.5" />, label: `${formatNumber(property.area_total)} m²` });
+  }
+  if (isValidNumber(property.frente) && isValidNumber(property.fondo)) {
+    stats.push({ icon: <Ruler className="h-3.5 w-3.5" />, label: `${formatNumber(property.frente)}x${formatNumber(property.fondo)}m` });
+  }
+  // Mostramos como máximo 3 stats para que la barra no se sature; el resto se ve en el detalle.
+  const visibleStats = stats.slice(0, 3);
+
   return (
-    <Card className="group bg-white rounded-lg shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 min-h-[140px] overflow-hidden border border-gray-200 hover:border-[#ec520b]/30 h-full flex flex-col">
+    <Card className="group bg-white rounded-xl shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden border border-gray-200 h-full flex flex-col">
       {/* Imagen principal */}
       <div
         className="relative cursor-pointer"
@@ -144,118 +168,69 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, onContact }) => {
         <img
           src={imageSrc}
           alt={titulo}
-          className="w-full h-48 object-cover"
+          className="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
         />
-        
-        {/* Badge de Destacada */}
-        {property.destacada && (
-          <div className="absolute top-3 left-3 bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-3 py-1.5 rounded-full text-xs font-bold shadow-lg flex items-center gap-1 animate-pulse">
-            ⭐ Destacada
-          </div>
+
+        {/* Badge tipo de propiedad, esquina superior izquierda */}
+        {tipoProp && (
+          <span className="absolute top-3 left-3 bg-white/95 text-[#022550] text-xs font-medium px-3 py-1 rounded-full shadow-sm">
+            {tipoProp}
+          </span>
         )}
-        
-        {/* Etiqueta tipo de operación siguiendo design system */}
+
+        {/* Etiqueta tipo de operación, esquina superior derecha */}
         {tipoOperacion && (
-          <div className="absolute top-3 right-3">
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#ec520b] text-white shadow">
-              {tipoOperacion}
-            </span>
-          </div>
+          <span className="absolute top-3 right-3 bg-[#ec520b] text-white text-xs font-medium px-3 py-1 rounded-full shadow-sm">
+            {tipoOperacion}
+          </span>
+        )}
+
+        {/* Badge de Destacada, debajo del tipo de operación */}
+        {property.destacada && (
+          <span className="absolute top-11 right-3 bg-[#022550] text-white text-xs font-medium px-3 py-1 rounded-full shadow-sm flex items-center gap-1">
+            ⭐ Destacada
+          </span>
         )}
       </div>
 
-      <CardContent className="p-3.5 flex flex-col gap-1 flex-1">
-        {/* Tipo de propiedad usando colores corporativos */}
-        <div className="flex items-center gap-2 mb-1">
-          {tipoProp && (
-            <Badge className="bg-[#022550] text-white font-medium">{tipoProp}</Badge>
-          )}
+      <CardContent className="p-4 flex flex-col flex-1">
+        {/* Precio, protagonista */}
+        <div
+          className="text-xl font-bold text-[#022550] cursor-pointer"
+          onClick={() => window.open(`/propiedad/${property.slug || property.id}`, '_blank')}
+        >
+          {precio}
         </div>
-        
-        {/* Ubicación y dirección */}
-        <div className="flex items-center gap-2 text-sm text-gray-600">
-          <MapPin className="h-4 w-4 text-[#ec520b]" />
-          <span className="line-clamp-1">
-            {ubicacion}
-            {property.direccion && (
-              <span className="ml-2 text-xs text-gray-500 font-normal">| {property.direccion}</span>
-            )}
-          </span>
-        </div>
-        
-        {/* Título con colores corporativos */}
-        <h3 
-          className="font-semibold text-lg text-[#022550] line-clamp-1 cursor-pointer hover:text-[#ec520b] transition-colors"
+
+        {/* Título */}
+        <h3
+          className="font-medium text-base text-gray-800 line-clamp-1 mt-0.5 cursor-pointer hover:text-[#ec520b] transition-colors"
           onClick={() => window.open(`/propiedad/${property.slug || property.id}`, '_blank')}
         >
           {titulo}
         </h3>
-        
-        {/* Características principales - VALIDACIÓN CORREGIDA */}
-        <div className="flex flex-wrap items-center gap-2 mt-1.5 text-sm text-gray-700 h-[64px] overflow-hidden">
-          {/* Superficie de lote - Decimal en schema */}
-          {isValidNumber(property.superficie_lote) && (
-            <div className="flex items-center gap-1">
-              <Square className="h-4 w-4 text-[#ec520b]" />
-              <span>{formatNumber(property.superficie_lote)} m² lote</span>
-            </div>
-          )}
-          
-          {/* Dimensiones del lote - Decimal en schema */}
-          {isValidNumber(property.frente) && isValidNumber(property.fondo) && (
-            <div className="flex items-center gap-1">
-              <Ruler className="h-4 w-4 text-[#022550]" />
-              <span>{formatNumber(property.frente)}x{formatNumber(property.fondo)}m</span>
-            </div>
-          )}
 
-          {/* Superficie total - Decimal en schema - solo si no hay superficie_lote */}
-          {isValidNumber(property.area_total) && !isValidNumber(property.superficie_lote) && (
-            <div className="flex items-center gap-1">
-              <Square className="h-4 w-4 text-[#ec520b]" />
-              <span>{formatNumber(property.area_total)} m²</span>
-            </div>
-          )}
-          
-          {/* Superficie construida - Decimal en schema */}
-          {isValidNumber(property.area_construida) && (
-            <div className="flex items-center gap-1">
-              <Layers className="h-4 w-4 text-[#022550]" />
-              <span>{formatNumber(property.area_construida)} m² cub.</span>
-            </div>
-          )}
-          
-          {/* Habitaciones - Int en schema */}
-          {isValidNumber(property.habitaciones) && (
-            <div className="flex items-center gap-1">
-              <Bed className="h-4 w-4 text-[#ec520b]" />
-              <span>{formatNumber(property.habitaciones)} hab.</span>
-            </div>
-          )}
-
-          {/* Baños - Decimal en schema */}
-          {isValidNumber(property.banos) && (
-            <div className="flex items-center gap-1">
-              <Bath className="h-4 w-4 text-[#ec520b]" />
-              <span>{formatNumber(property.banos)} baños</span>
-            </div>
-          )}
-
-          {/* Cocheras - Int en schema */}
-          {isValidNumber(property.garages) && (
-            <div className="flex items-center gap-1">
-              <Car className="h-4 w-4 text-[#022550]" />
-              <span>{formatNumber(property.garages)} cocheras</span>
-            </div>
-          )}
+        {/* Ubicación */}
+        <div className="flex items-center gap-1.5 text-sm text-gray-500 mt-1">
+          <MapPin className="h-3.5 w-3.5 text-[#ec520b] shrink-0" />
+          <span className="line-clamp-1">{ubicacion}</span>
         </div>
-        
-        {/* Precio usando color corporativo */}
-        <div className="text-xl font-bold text-[#ec520b] mt-1.5">{precio}</div>
-        
-        {/* Botones de acción siguiendo design system */}
-        <div className="flex gap-2 mt-2.5" data-interactive="true">
+
+        {/* Barra compacta de características, con divisores en vez de píldoras sueltas */}
+        {visibleStats.length > 0 && (
+          <div className="flex mt-3 bg-gray-50 rounded-lg overflow-hidden text-xs text-gray-600 divide-x divide-gray-200">
+            {visibleStats.map((stat, index) => (
+              <div key={index} className="flex-1 flex items-center justify-center gap-1.5 py-2">
+                <span className="text-[#ec520b]">{stat.icon}</span>
+                <span className="whitespace-nowrap">{stat.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Botones de acción */}
+        <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100" data-interactive="true">
           <Button
             onClick={handleVerMasClick}
             variant="outline"
@@ -265,8 +240,8 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, onContact }) => {
             <Eye className="h-4 w-4 mr-2" />
             Ver +
           </Button>
-          
-          <Button 
+
+          <Button
             onClick={handleWhatsAppClick}
             className="flex-1 bg-[#ec520b] hover:bg-[#022550] text-white transition-all duration-300 font-medium"
           >

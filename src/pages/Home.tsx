@@ -9,22 +9,22 @@ import { ArrowRight, Key, Calculator, Gavel, Users, Star, Award, TrendingUp, Che
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useApiRequest } from '@/hooks/useApiRequest';
-import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import { useScrollToTop } from '@/hooks/useScrollToTop';
 import heroImage from '@/assets/hero-bg.jpg';
 import { trackClickWhatsApp } from '@/utils/googleAnalytics';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+type FeaturedProperty = React.ComponentProps<typeof PropertyCard>['property'];
 
 const Home = () => {
   useScrollToTop();
-  const { data: featuredProperties, loading, error, request } = useApiRequest<any[]>({ retries: 2, retryDelay: 1500 });
+  const { data: featuredProperties, loading, error, request } = useApiRequest<FeaturedProperty[]>({ retries: 2, retryDelay: 1500 });
 
   useEffect(() => {
     const fetchFeatured = async () => {
       await request(async () => {
         // ✅ Endpoint 1: Listar propiedades destacadas
-        const response = await axios.get(`${API_URL}/propiedades?destacada=true&limit=3`);
+        const response = await apiClient.get('/propiedades?destacada=true&limit=3');
         return response.data || [];
       });
     };
@@ -186,8 +186,8 @@ const Home = () => {
             ) : (
               Array.isArray(featuredProperties) && featuredProperties.length > 0 ? (
                 featuredProperties
-                  .filter((property: any) => property.destacada === true)
-                  .map((property: any, index: number) => (
+                  .filter((property) => property.destacada === true)
+                  .map((property, index) => (
                     <div 
                       key={property.id}
                       className="group animate-fade-in-up transition-all duration-500 hover:scale-105 hover:shadow-xl"

@@ -3,6 +3,8 @@ import { Home, Phone, Mail, MapPin, Facebook, Instagram, Upload } from 'lucide-r
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useApiRequest } from '@/hooks/useApiRequest';
+import { isAxiosError } from 'axios';
+import { apiClient } from '@/lib/apiClient';
 
 const Footer = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -62,7 +64,6 @@ const Footer = () => {
     }
 
     setUploading(true);
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
     
     try {
       // Convertir el archivo a base64
@@ -78,29 +79,7 @@ const Footer = () => {
             tamañoArchivo: selectedFile.size
           };
           
-          const response = await fetch(`${API_URL}/contactos/send-cv`, {
-            method: 'POST',
-            headers: { 
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            body: JSON.stringify(payload)
-          });
-
-          if (!response.ok) {
-            // Intentar obtener el mensaje de error del servidor
-            let errorMessage = 'Error al enviar el CV';
-            try {
-              const errorData = await response.json();
-              errorMessage = errorData.message || errorData.error || errorMessage;
-            } catch (parseError) {
-              const errorText = await response.text();
-              errorMessage = `Error ${response.status}: ${response.statusText}`;
-            }
-            throw new Error(errorMessage);
-          }
-
-          await response.json().catch(() => null);
+          await apiClient.post('/contactos/send-cv', payload);
           
           showToast('success', `CV enviado correctamente! Tu CV "${selectedFile.name}" ha sido enviado a nuestro equipo.`);
           setSelectedFile(null);
@@ -109,7 +88,11 @@ const Footer = () => {
           
         } catch (err) {
           console.error('Error en el proceso de envío:', err);
-          const errorMessage = err instanceof Error ? err.message : 'Error desconocido al enviar el CV';
+          let errorMessage = err instanceof Error ? err.message : 'Error desconocido al enviar el CV';
+          if (isAxiosError(err) && err.response) {
+            const data = err.response.data as { message?: string; error?: string } | undefined;
+            errorMessage = data?.message || data?.error || `Error ${err.response.status} al enviar el CV`;
+          }
           showToast('error', errorMessage);
         } finally {
           setUploading(false);

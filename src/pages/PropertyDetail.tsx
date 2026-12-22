@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import PropertyMap from '@/components/PropertyMap';
-import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import { createEventId, getMetaCookies, trackEvent } from '@/utils/metaPixel';
 import { trackClickWhatsApp, trackGenerateLead, trackViewProperty } from '@/utils/googleAnalytics';
 import { buildTrackingEnvelope } from '@/utils/trackingAttribution';
@@ -72,7 +72,6 @@ interface PropiedadDetalle {
   }>;
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 const PropertyDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -132,7 +131,7 @@ const PropertyDetail = () => {
           // Estrategia 1: Si parece ID numérico, intentar primero por ID (más rápido)
           if (isNumericId) {
             try {
-              const response = await axios.get(`${API_URL}/propiedades/${slug}`);
+              const response = await apiClient.get(`/propiedades/${slug}`);
               if (!mounted) return null;
               return response.data;
             } catch (idError) {
@@ -142,7 +141,7 @@ const PropertyDetail = () => {
           
           // Estrategia 2: Intentar por slug (siempre, incluso si es numérico)
           try {
-            const response = await axios.get(`${API_URL}/propiedades/slug/${slug}`);
+            const response = await apiClient.get(`/propiedades/slug/${slug}`);
             if (!mounted) return null;
             return response.data;
           } catch (slugError) {
@@ -158,8 +157,8 @@ const PropertyDetail = () => {
         
         // Fetch datos auxiliares en paralelo
         const [tiposCaracRes, tiposOpRes] = await Promise.all([
-          axios.get(`${API_URL}/tipos-caracteristica`),
-          axios.get(`${API_URL}/tipos-operacion`)
+          apiClient.get(`/tipos-caracteristica`),
+          apiClient.get(`/tipos-operacion`)
         ]);
         
         if (!mounted) return;
@@ -450,13 +449,7 @@ ${visitForm.mensaje ? `
 	    let submitted = false;
 
 	    await visitFormRequest(async () => {
-	      const res = await fetch(`${API_URL}/contactos`, {
-	        method: 'POST',
-	        headers: { 'Content-Type': 'application/json' },
-	        body: JSON.stringify(payload)
-	      });
-	      if (!res.ok) throw new Error('No se pudo enviar la solicitud de visita');
-	      const result = await res.json();
+	      const { data: result } = await apiClient.post('/contactos', payload);
 	      submitted = true;
 	      return result;
 	    });

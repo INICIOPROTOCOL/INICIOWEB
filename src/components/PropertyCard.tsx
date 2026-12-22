@@ -30,10 +30,10 @@ interface PropertyCardProps {
       id: number;
       pais: string;
       provincia: string;
-      departamento: string | null;
+      departamento?: string | null;
       ciudad: string;
-      barrio: string | null;
-      codigo_postal: string | null;
+      barrio?: string | null;
+      codigo_postal?: string | null;
     };
     imagenes_propiedad?: Array<{ url_imagen: string; es_principal: boolean; orden: number }>;
     operaciones_propiedad?: Array<{

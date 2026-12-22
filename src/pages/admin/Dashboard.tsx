@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/apiClient';
 
+type PropiedadResumen = {
+  operaciones_propiedad?: { tipo_operacion?: { nombre?: string } }[];
+};
+
 const Dashboard: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [enVenta, setEnVenta] = useState(0);
@@ -14,8 +18,8 @@ const Dashboard: React.FC = () => {
         const res = await apiClient.get(`/propiedades`);
         const propiedades = res.data.data || [];
         setTotal(propiedades.length);
-        setEnVenta(propiedades.filter((p: any) => p.operaciones_propiedad?.some((op: any) => op.tipo_operacion?.nombre === 'venta')).length);
-        setEnAlquiler(propiedades.filter((p: any) => p.operaciones_propiedad?.some((op: any) => op.tipo_operacion?.nombre === 'alquiler')).length);
+        setEnVenta(propiedades.filter((p: PropiedadResumen) => p.operaciones_propiedad?.some((op) => op.tipo_operacion?.nombre === 'venta')).length);
+        setEnAlquiler(propiedades.filter((p: PropiedadResumen) => p.operaciones_propiedad?.some((op) => op.tipo_operacion?.nombre === 'alquiler')).length);
       } catch {
         setTotal(0);
         setEnVenta(0);

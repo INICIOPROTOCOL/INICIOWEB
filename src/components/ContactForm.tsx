@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useApiRequest } from '@/hooks/useApiRequest';
+import { apiClient } from '@/lib/apiClient';
 import { Card, CardContent } from '@/components/ui/card';
 import { createEventId, getMetaCookies, trackEvent } from '@/utils/metaPixel';
 import { trackClickWhatsApp, trackGenerateLead } from '@/utils/googleAnalytics';
@@ -145,7 +146,6 @@ const ContactForm = ({
     const userAgent = navigator.userAgent;
     const { fbp, fbc } = getMetaCookies();
 
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
     
 
     
@@ -174,24 +174,7 @@ const ContactForm = ({
 	      let submitted = false;
 
 	      await request(async () => {
-        const res = await fetch(`${API_URL}/contactos`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        
-        if (!res.ok) {
-          let errorText = 'Error del servidor';
-          try {
-            const errorJson = await res.json();
-            errorText = errorJson.message || errorJson.error || 'Error del servidor';
-          } catch {
-            errorText = await res.text() || `Error ${res.status}`;
-          }
-          throw new Error(errorText);
-        }
-        
-	        const result = await res.json();
+        const { data: result } = await apiClient.post('/contactos', payload);
 	        submitted = true;
 	        return result;
 	      });

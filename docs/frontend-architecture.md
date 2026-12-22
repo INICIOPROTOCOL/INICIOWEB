@@ -7,7 +7,7 @@
 - Axios y `fetch` para HTTP.
 - TanStack Query instalado y `QueryClientProvider` montado, aunque las pantallas inspeccionadas manejan estado y requests manualmente.
 - Tailwind CSS, Radix UI y componentes shadcn-like en `src/components/ui`.
-- Supabase JS para Auth admin, Storage de imágenes y servicios directos heredados.
+- Supabase JS para Auth admin, Storage de imágenes.
 - Meta Pixel y GA4 en utilidades propias.
 - Deploy preparado para Vercel mediante `vercel.json`.
 
@@ -45,15 +45,14 @@ Las rutas públicas usan `Navbar` y `Footer`. Las rutas admin pasan por `Protect
 - `src/components/ui`: primitives visuales.
 - `src/hooks`: hooks de requests, scroll, toast y refresh.
 - `src/contexts`: contexto de autenticación.
-- `src/lib`: cliente Supabase y upload de imágenes.
-- `src/services`: servicios directos a Supabase; no se encontraron imports activos de `supabaseService.ts`.
+- `src/lib`: cliente Supabase, cliente HTTP (`apiClient.ts`) y upload de imágenes.
 - `src/utils`: analytics, Pixel, atribución y formato.
 
 ## Estado y datos
 
 No se observó store global. La mayor parte del estado vive en `useState` dentro de cada página. El admin de propiedades guarda una copia del listado en `localStorage` bajo `admin_propiedades`; el listado público escribe `propiedades`, pero no lo usa como fallback.
 
-No existe cliente HTTP centralizado. Cada módulo define `API_URL` y llama Axios/fetch directamente.
+El admin usa el cliente HTTP central `src/lib/apiClient.ts`. Las páginas públicas todavía llaman Axios/fetch directamente.
 
 ## Documentación existente
 

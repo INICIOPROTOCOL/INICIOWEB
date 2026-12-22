@@ -1,14 +1,14 @@
 # Consumo de API
 
-## Base URL y patrón
+## Cliente HTTP
 
-El patrón dominante es:
+`src/lib/apiClient.ts` exporta `apiClient`, una instancia Axios con `baseURL` = `VITE_API_URL` (fallback `http://localhost:3000/api`). Todo el admin la usa con rutas relativas (`apiClient.get('/tipos')`).
 
-```ts
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-```
+- Adjunta `Authorization: Bearer <access token de Supabase>` cuando hay sesión.
+- `401`: un `refreshSession` (compartido entre requests simultáneas) y un reintento; si no alcanza, `signOut` local y redirección a `/admin/login`.
+- `403`: toast "Tu usuario no tiene permisos de administrador".
 
-Cada página construye URLs y llama Axios o `fetch` directamente. No existe instancia Axios común, interceptores, tipado compartido ni normalización global de respuestas.
+Las páginas públicas todavía llaman Axios o `fetch` directo y definen su propio `API_URL`.
 
 ## Endpoints de propiedades observados
 
@@ -48,12 +48,11 @@ Antes de cambiar contratos, confirmar el formato real por endpoint.
 
 - `useApiRequest` aporta loading, error amigable y dos reintentos por defecto en páginas públicas.
 - El admin usa `try/catch` directo y toasts; muchos errores pierden detalle del backend.
-- Las rutas admin están protegidas visualmente por Supabase Auth, pero las llamadas Axios/fetch observadas no adjuntan token de sesión. Confirmar protección efectiva del backend.
+- El backend exige token de admin en toda escritura, en `/usuarios/*`, `/tokko/*` y en los GET de `/contactos`; lo resuelve `apiClient`.
 
 ## Supabase directo
 
-- `src/lib/uploadImage.ts` sube imágenes al bucket `propiedades-inmobiliaria` y devuelve URL pública.
-- `src/services/supabaseService.ts` contiene CRUD directo a tablas, pero no se encontraron imports activos. Tratarlo como código heredado.
+Solo Auth y Storage: `src/lib/uploadImage.ts` sube imágenes al bucket `propiedades-inmobiliaria` y devuelve URL pública.
 
 ## Regla para marketing/Drive
 

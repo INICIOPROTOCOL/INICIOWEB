@@ -3,6 +3,8 @@ import { Home, Phone, Mail, MapPin, Facebook, Instagram, Upload } from 'lucide-r
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useApiRequest } from '@/hooks/useApiRequest';
+import { isAxiosError } from 'axios';
+import { apiClient } from '@/lib/apiClient';
 
 const Footer = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -21,13 +23,6 @@ const Footer = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      console.log('Archivo seleccionado:', {
-        nombre: file.name,
-        tipo: file.type,
-        tamaño: file.size,
-        tamañoMB: (file.size / 1024 / 1024).toFixed(2) + ' MB'
-      });
-
       const allowedTypes = [
         'application/pdf',
         'application/msword',
@@ -69,14 +64,7 @@ const Footer = () => {
     }
 
     setUploading(true);
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
     
-    console.log('Enviando CV:', {
-      nombre: selectedFile.name,
-      tamaño: selectedFile.size,
-      tipo: selectedFile.type
-    });
-
     try {
       // Convertir el archivo a base64
       const reader = new FileReader();
@@ -91,45 +79,7 @@ const Footer = () => {
             tamañoArchivo: selectedFile.size
           };
           
-          console.log('Payload preparado:', {
-            nombreArchivo: payload.nombreArchivo,
-            tipoArchivo: payload.tipoArchivo,
-            tamañoArchivo: payload.tamañoArchivo,
-            base64Length: base64.length
-          });
-
-          const response = await fetch(`${API_URL}/contactos/send-cv`, {
-            method: 'POST',
-            headers: { 
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            body: JSON.stringify(payload)
-          });
-
-          console.log('Respuesta del servidor:', {
-            status: response.status,
-            statusText: response.statusText,
-            headers: Object.fromEntries(response.headers.entries())
-          });
-
-          if (!response.ok) {
-            // Intentar obtener el mensaje de error del servidor
-            let errorMessage = 'Error al enviar el CV';
-            try {
-              const errorData = await response.json();
-              errorMessage = errorData.message || errorData.error || errorMessage;
-              console.error('Error del servidor:', errorData);
-            } catch (parseError) {
-              const errorText = await response.text();
-              console.error('Error del servidor (texto):', errorText);
-              errorMessage = `Error ${response.status}: ${response.statusText}`;
-            }
-            throw new Error(errorMessage);
-          }
-
-          const result = await response.json();
-          console.log('CV enviado exitosamente:', result);
+          await apiClient.post('/contactos/send-cv', payload);
           
           showToast('success', `CV enviado correctamente! Tu CV "${selectedFile.name}" ha sido enviado a nuestro equipo.`);
           setSelectedFile(null);
@@ -138,7 +88,11 @@ const Footer = () => {
           
         } catch (err) {
           console.error('Error en el proceso de envío:', err);
-          const errorMessage = err instanceof Error ? err.message : 'Error desconocido al enviar el CV';
+          let errorMessage = err instanceof Error ? err.message : 'Error desconocido al enviar el CV';
+          if (isAxiosError(err) && err.response) {
+            const data = err.response.data as { message?: string; error?: string } | undefined;
+            errorMessage = data?.message || data?.error || `Error ${err.response.status} al enviar el CV`;
+          }
           showToast('error', errorMessage);
         } finally {
           setUploading(false);

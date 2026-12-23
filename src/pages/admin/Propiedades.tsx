@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
-import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import {Plus,Edit2,Trash2,MapPin,Home,Camera,DollarSign,Tag,Save,X,Building,Bath,Car,Bed,Upload,Image as ImageIcon,Smile} from 'lucide-react';
 import Loader from '@/components/ui/Loader';
 import { Button } from '@/components/ui/button';
@@ -12,10 +12,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { uploadImageToSupabase } from '@/lib/uploadImage';
+import { MAX_PROPERTY_IMAGES, uploadImageToSupabase, validateImageFile } from '@/lib/uploadImage';
 import { capitalizeAndFixAccent } from '@/utils/capitalize';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 interface TipoOperacion {
   id: number;
@@ -116,10 +114,7 @@ interface PropiedadForm {
 const Propiedades: React.FC = () => {
   // Hook de autenticación debe ir aquí
   const { user: authUser } = useAuth();
-  const [propiedades, setPropiedades] = useState<Propiedad[]>(() => {
-    const cached = localStorage.getItem('admin_propiedades');
-    return cached ? JSON.parse(cached) : [];
-  });
+  const [propiedades, setPropiedades] = useState<Propiedad[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -139,15 +134,15 @@ const Propiedades: React.FC = () => {
           return;
         }
         // Consultar el id en la tabla usuarios (backend debe exponer este endpoint)
-        const url = `${API_URL}/usuarios/by-email?email=${encodeURIComponent(email)}`;
-        const res = await axios.get(url);
+        const url = `/usuarios/by-email?email=${encodeURIComponent(email)}`;
+        const res = await apiClient.get(url);
         if (res.data && Array.isArray(res.data) && res.data.length > 0) {
           setAgenteActual(res.data[0].id);
         } else if (res.data && res.data.id) {
           setAgenteActual(res.data.id);
-        } else {
         }
-      } catch (err) {
+      } catch {
+        // Si falla la consulta, el formulario sigue sin agente asignado
       }
     };
     fetchAgenteId();
@@ -228,29 +223,28 @@ const Propiedades: React.FC = () => {
       setLoadingData(true);
       try {
         const [propsRes, tiposRes, ubicRes, caracRes] = await Promise.all([
-          axios.get(`${API_URL}/propiedades`),
-          axios.get(`${API_URL}/tipos`),
-          axios.get(`${API_URL}/ubicaciones`),
-          axios.get(`${API_URL}/caracteristicas`)
+          apiClient.get(`/propiedades`),
+          apiClient.get(`/tipos`),
+          apiClient.get(`/ubicaciones`),
+          apiClient.get(`/caracteristicas`)
         ]);
         let tiposOpRes;
         try {
-          tiposOpRes = await axios.get(`${API_URL}/tipos-operacion`);
+          tiposOpRes = await apiClient.get(`/tipos-operacion`);
         } catch (error1) {
           try {
-            tiposOpRes = await axios.get(`${API_URL}/operaciones`);
+            tiposOpRes = await apiClient.get(`/operaciones`);
           } catch (error2) {
             tiposOpRes = { data: [] };
           }
         }
         setPropiedades(propsRes.data || []);
-        localStorage.setItem('admin_propiedades', JSON.stringify(propsRes.data || []));
         setTiposPropiedad(tiposRes.data || []);
         setUbicaciones(ubicRes.data || []);
         setCaracteristicas(caracRes.data || []);
         setTiposOperacion(tiposOpRes.data || []);
         try {
-          const tiposCaracRes = await axios.get(`${API_URL}/tipos-caracteristica`);
+          const tiposCaracRes = await apiClient.get(`/tipos-caracteristica`);
           setTiposCaracteristica(tiposCaracRes.data || []);
         } catch (error) {
           setTiposCaracteristica([
@@ -262,7 +256,6 @@ const Propiedades: React.FC = () => {
         }
       } catch (error) {
         setPropiedades([]);
-        localStorage.removeItem('admin_propiedades');
         setTiposPropiedad([]);
         setUbicaciones([]);
         setCaracteristicas([]);
@@ -458,10 +451,28 @@ const Propiedades: React.FC = () => {
   // Manejar imágenes
   const handleImagenesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    const validFiles = files.filter(file => {
+      try {
+        validateImageFile(file);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    const availableSlots = Math.max(0, MAX_PROPERTY_IMAGES - form.imagenes.length);
+
+    if (validFiles.length !== files.length) {
+      showToast('Algunas imágenes fueron descartadas. Usá JPG, PNG o WebP de hasta 10 MB.', 'error');
+    }
+    if (validFiles.length > availableSlots) {
+      showToast(`Podés cargar hasta ${MAX_PROPERTY_IMAGES} imágenes por propiedad.`, 'error');
+    }
+
     setForm(prev => ({
       ...prev,
-      imagenes: [...prev.imagenes, ...files]
+      imagenes: [...prev.imagenes, ...validFiles.slice(0, availableSlots)]
     }));
+    e.target.value = '';
   };
 
   // Drag & Drop handlers
@@ -487,15 +498,26 @@ const Propiedades: React.FC = () => {
     e.stopPropagation();
     setIsDragging(false);
     
-    const files = Array.from(e.dataTransfer.files).filter(file => 
-      file.type.startsWith('image/')
-    );
+    const files = Array.from(e.dataTransfer.files).filter(file => {
+      try {
+        validateImageFile(file);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    const availableSlots = Math.max(0, MAX_PROPERTY_IMAGES - form.imagenes.length);
     
     if (files.length > 0) {
       setForm(prev => ({
         ...prev,
-        imagenes: [...prev.imagenes, ...files]
+        imagenes: [...prev.imagenes, ...files.slice(0, availableSlots)]
       }));
+      if (files.length > availableSlots) {
+        showToast(`Podés cargar hasta ${MAX_PROPERTY_IMAGES} imágenes por propiedad.`, 'error');
+      }
+    } else if (e.dataTransfer.files.length > 0) {
+      showToast('Las imágenes deben ser JPG, PNG o WebP de hasta 10 MB.', 'error');
     }
   };
 
@@ -574,10 +596,10 @@ const Propiedades: React.FC = () => {
 
 
       if (!editingId) {
-        response = await axios.post(`${API_URL}/propiedades`, basePayload);
+        response = await apiClient.post(`/propiedades`, basePayload);
         propiedadId = response.data?.id;
       } else {
-        response = await axios.put(`${API_URL}/propiedades/${editingId}`, basePayload);
+        response = await apiClient.put(`/propiedades/${editingId}`, basePayload);
       }
 
       // 3. Subir imágenes a Supabase con el ID real
@@ -606,7 +628,7 @@ const Propiedades: React.FC = () => {
 
       // 4. Actualizar propiedad con imágenes si corresponde
       if (imagenesPayload.length > 0 && propiedadId) {
-        await axios.put(`${API_URL}/propiedades/${propiedadId}`, {
+        await apiClient.put(`/propiedades/${propiedadId}`, {
           ...basePayload,
           imagenes: imagenesPayload
         });
@@ -614,7 +636,7 @@ const Propiedades: React.FC = () => {
 
       showToast(editingId ? 'Propiedad actualizada correctamente' : 'Propiedad creada correctamente', 'success');
       // Recargar lista
-      const res = await axios.get(`${API_URL}/propiedades`);
+      const res = await apiClient.get(`/propiedades`);
       setPropiedades(res.data || []);
       resetForm();
     } catch (error) {
@@ -672,7 +694,7 @@ const Propiedades: React.FC = () => {
     
     setLoading(true);
     try {
-      await axios.delete(`${API_URL}/propiedades/${id}`);
+      await apiClient.delete(`/propiedades/${id}`);
       showToast('Propiedad eliminada correctamente', 'success');
       setPropiedades(prev => prev.filter(p => p.id !== id));
     } catch (error) {
@@ -696,11 +718,10 @@ const Propiedades: React.FC = () => {
       // 2️⃣ Invertir el estado actual
       const nuevoEstado = !estadoActual;
       
-      console.log(`🔄 Toggling destacada - Tokko ID: ${propiedad.tokko_id}, Estado actual: ${estadoActual}, Nuevo estado: ${nuevoEstado}`);
       
       // 3️⃣ Enviar el NUEVO estado al backend
-      const response = await axios.patch(
-        `${API_URL}/propiedades/tokko/${propiedad.tokko_id}/destacada`,
+      const response = await apiClient.patch(
+        `/propiedades/tokko/${propiedad.tokko_id}/destacada`,
         { destacada: nuevoEstado }
       );
       
@@ -715,9 +736,7 @@ const Propiedades: React.FC = () => {
         )
       );
       
-      console.log(`✅ Destacada actualizada a: ${response.data.propiedad.destacada}`);
     } catch (error) {
-      console.error('❌ Error al actualizar destacada:', error);
       const axiosError = error as { response?: { data?: { error?: string } } };
       const errorMessage = axiosError.response?.data?.error || 'Error al actualizar destacada';
       showToast(errorMessage, 'error');
@@ -1252,7 +1271,7 @@ const Propiedades: React.FC = () => {
                     type="file"
                     id="imagenes"
                     multiple
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     onChange={handleImagenesChange}
                     className="hidden"
                   />

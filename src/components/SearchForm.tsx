@@ -5,10 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { Search, MapPin, ChevronDown } from 'lucide-react';
-import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import { capitalizeFirst } from '@/utils/capitalize';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 interface TipoPropiedad {
   id: number;
@@ -65,9 +64,9 @@ const SearchForm: React.FC<SearchFormProps> = ({ onSearch, className = '' }) => 
     const fetchData = async () => {
       try {
         const [tiposRes, operacionesRes, ubicacionesRes] = await Promise.all([
-          axios.get(`${API_URL}/tipos`),
-          axios.get(`${API_URL}/tipos-operacion`),
-          axios.get(`${API_URL}/ubicaciones/ciudades-unicas`) // Nuevo endpoint sin duplicados
+          apiClient.get(`/tipos`),
+          apiClient.get(`/tipos-operacion`),
+          apiClient.get(`/ubicaciones/ciudades-unicas`) // Nuevo endpoint sin duplicados
         ]);
         
         // Filtrar datos con id=1 que son placeholders

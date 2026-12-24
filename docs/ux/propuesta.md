@@ -4,7 +4,7 @@
 
 La ruta real de detalle es `/propiedad/:slug`, declarada en `src/App.tsx`; acepta también un ID numérico por compatibilidad. El inventario y detalle se consumen únicamente por `GET` desde `VITE_API_URL`.
 
-Las capturas solicitadas quedan referenciadas en `docs/ux/before/` y `docs/ux/after/`. En esta sesión no fue posible generarlas: el endpoint productivo configurado históricamente (`api.inicio-inmobiliaria.com`) no resuelve DNS y el entorno no tiene Playwright/navegador disponible. Se dejó issue para completar la evidencia visual con la URL de producción real.
+Las capturas están en `docs/ux/before/` (`origin/dev`) y `docs/ux/after/` (esta rama), generadas con Playwright contra la API de producción, solo `GET`.
 
 ## Problemas encontrados
 

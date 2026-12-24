@@ -1,5 +1,4 @@
-# Capturas base
+# Capturas previas
 
-Pendiente de generar con Playwright en 390px y 1440px para Home, `/propiedades` y `/propiedad/:slug`.
-
-Bloqueo registrado: el endpoint productivo no resuelve DNS desde el entorno y no hay navegador/Playwright instalado.
+`origin/dev` (8f4b323) a 390px y 1440px: Home, `/propiedades` y `/propiedad/el-talar-mendiolaza`.
+Build local contra la API de produccion, solo GET. `*-viewport.jpg` es la primera pantalla.

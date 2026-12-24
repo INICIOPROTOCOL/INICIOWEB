@@ -296,6 +296,7 @@ const PropertyDetail = () => {
   const tipoOperacionNombre = operacionPrincipal
     ? capitalizeAndFixAccent(
         tiposOperacion.find(t => t.id === (operacionPrincipal as unknown as { tipo_operacion_id: number }).tipo_operacion_id)?.nombre ||
+        (operacionPrincipal as unknown as { tipo_operacion?: { nombre?: string } }).tipo_operacion?.nombre ||
         operacionPrincipal.tipos_operacion?.nombre ||
         'N/A'
       )
@@ -536,13 +537,12 @@ ${visitForm.mensaje ? `
   const totalArea = Number(propiedad.area_total || propiedad.superficie_lote || 0);
   const pricePerM2 = operacionPrincipal && (coveredArea || totalArea) ? operacionPrincipal.precio / (coveredArea || totalArea) : 0;
   const facts = [
-    { label: tipoOperacionNombre, icon: <Home className="h-4 w-4" /> },
-    { label: operacionPrincipal ? formatPrice(operacionPrincipal.precio, operacionPrincipal.moneda) : 'Precio a consultar', icon: <Tag className="h-4 w-4" /> },
     ...(coveredArea ? [{ label: `${formatNumber(coveredArea)} m² cubiertos`, icon: <Layers className="h-4 w-4" /> }] : []),
     ...(totalArea ? [{ label: `${formatNumber(totalArea)} m² totales`, icon: <Square className="h-4 w-4" /> }] : []),
     ...(isValidNumber(propiedad.habitaciones) ? [{ label: `${formatNumber(propiedad.habitaciones)} dormitorios`, icon: <Bed className="h-4 w-4" /> }] : []),
     ...(isValidNumber(propiedad.banos) ? [{ label: `${formatNumber(propiedad.banos)} baños`, icon: <Bath className="h-4 w-4" /> }] : []),
     ...(isValidNumber(propiedad.garages) ? [{ label: `${formatNumber(propiedad.garages)} cocheras`, icon: <Car className="h-4 w-4" /> }] : []),
+    ...(isValidNumber(propiedad.frente) && isValidNumber(propiedad.fondo) ? [{ label: `${formatNumber(propiedad.frente)}x${formatNumber(propiedad.fondo)}m`, icon: <Ruler className="h-4 w-4" /> }] : []),
   ];
 
 
@@ -934,42 +934,6 @@ ${visitForm.mensaje ? `
                   {capitalizeAndFixAccent(propiedad.tipos_propiedad.nombre)}
                 </p>
               )}
-
-              {/* Barra compacta de características - mismo lenguaje visual que las cards de listado */}
-              {(() => {
-                const infoStats: { icon: React.ReactNode; label: string }[] = [];
-                if (isValidNumber(propiedad.habitaciones)) {
-                  infoStats.push({ icon: <Bed className="h-4 w-4" />, label: `${formatNumber(propiedad.habitaciones)} hab.` });
-                }
-                if (isValidNumber(propiedad.banos)) {
-                  infoStats.push({ icon: <Bath className="h-4 w-4" />, label: `${formatNumber(propiedad.banos)} baños` });
-                }
-                if (isValidNumber(propiedad.garages)) {
-                  infoStats.push({ icon: <Car className="h-4 w-4" />, label: `${formatNumber(propiedad.garages)} coch.` });
-                }
-                if (isValidNumber(propiedad.area_construida)) {
-                  infoStats.push({ icon: <Layers className="h-4 w-4" />, label: `${formatNumber(propiedad.area_construida)} m² cub.` });
-                }
-                if (isValidNumber(propiedad.superficie_lote)) {
-                  infoStats.push({ icon: <Square className="h-4 w-4" />, label: `${formatNumber(propiedad.superficie_lote)} m² lote` });
-                } else if (isValidNumber(propiedad.area_total)) {
-                  infoStats.push({ icon: <Square className="h-4 w-4" />, label: `${formatNumber(propiedad.area_total)} m² totales` });
-                }
-                if (isValidNumber(propiedad.frente) && isValidNumber(propiedad.fondo)) {
-                  infoStats.push({ icon: <Ruler className="h-4 w-4" />, label: `${formatNumber(propiedad.frente)}x${formatNumber(propiedad.fondo)}m` });
-                }
-                if (infoStats.length === 0) return null;
-                return (
-                  <div className="grid grid-cols-2 gap-2 mt-5">
-                    {infoStats.map((stat, index) => (
-                      <div key={index} className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2.5">
-                        <span className="text-[#ec520b]">{stat.icon}</span>
-                        <span className="text-sm font-medium text-gray-700">{stat.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
 
               {/* Action Buttons */}
               <div className="space-y-2.5 mt-5 mb-6">

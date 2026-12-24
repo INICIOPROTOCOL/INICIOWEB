@@ -186,6 +186,7 @@ const PropertyDetail = () => {
     if (!propiedad) return;
     const favoriteKey = `inicio:favoritos:${propiedad.id}`;
     setIsFavorite(localStorage.getItem(favoriteKey) === 'true');
+    const previousTitle = document.title;
     document.title = `${propiedad.titulo} | Inicio Inmobiliaria`;
     const canonicalUrl = window.location.href;
     const imageUrl = propiedad.imagenes_propiedad?.[0]?.url_imagen || `${window.location.origin}/logo_grande_fondo_azul.png`;
@@ -209,12 +210,12 @@ const PropertyDetail = () => {
       datePosted: propiedad.fecha_publicacion, address: { '@type': 'PostalAddress', addressLocality: propiedad.ubicaciones?.ciudad, addressRegion: propiedad.ubicaciones?.provincia },
       offers: price ? { '@type': 'Offer', price: price.precio, priceCurrency: price.moneda } : undefined,
     });
-    return () => { document.getElementById('property-jsonld')?.remove(); };
+    return () => { document.title = previousTitle; document.getElementById('property-jsonld')?.remove(); };
   }, [propiedad]);
 
   useEffect(() => {
     if (!propiedad) return;
-    axios.get(`${API_URL}/propiedades`).then(({ data }) => {
+    apiClient.get('/propiedades').then(({ data }) => {
       const list = Array.isArray(data) ? data : data?.properties || [];
       setSimilarProperties(list.filter((item: PropiedadDetalle) => item.id !== propiedad.id && item.tipos_propiedad?.nombre === propiedad.tipos_propiedad?.nombre).slice(0, 3));
     }).catch(() => setSimilarProperties([]));

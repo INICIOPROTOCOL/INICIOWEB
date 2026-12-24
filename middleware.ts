@@ -1,28 +1,42 @@
-const crawlerPattern = /bot|crawler|spider|facebookexternalhit|whatsapp|twitterbot|linkedinbot|slackbot/i;
+// Solo bots de vista previa de enlaces. Los buscadores (Googlebot, etc.) reciben la SPA.
+const previewBotPattern = /facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot/i;
 
-export default async function middleware(request: Request): Promise<Response> {
-  const userAgent = request.headers.get('user-agent') || '';
-  if (!crawlerPattern.test(userAgent)) return fetch(request);
+const escapeHtml = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-  const slug = new URL(request.url).pathname.split('/').filter(Boolean).pop();
-  if (!slug) return fetch(request);
+// Devolver undefined hace que Vercel siga con la request normal (rewrite a la SPA).
+export default async function middleware(request: Request): Promise<Response | undefined> {
+  if (!previewBotPattern.test(request.headers.get('user-agent') || '')) return;
+
+  const slug = new URL(request.url).pathname.split('/').filter(Boolean)[1];
   const apiUrl = process.env.VITE_API_URL || process.env.API_URL;
-  if (!apiUrl) return fetch(request);
+  if (!slug || !apiUrl) return;
 
   try {
-    const detailUrl = /^\d+$/.test(slug) ? `${apiUrl}/propiedades/${slug}` : `${apiUrl}/propiedades/slug/${slug}`;
-    const response = await fetch(detailUrl, { headers: { Accept: 'application/json' } });
-    if (!response.ok) return fetch(request);
+    const path = /^\d+$/.test(slug) ? slug : `slug/${slug}`;
+    const response = await fetch(`${apiUrl}/propiedades/${path}`, { headers: { Accept: 'application/json' } });
+    if (!response.ok) return;
     const property = await response.json();
-    const price = property.operaciones_propiedad?.[0];
-    const image = property.imagenes_propiedad?.[0]?.url_imagen || new URL('/logo_grande_fondo_azul.png', request.url).href;
-    const title = property.titulo || 'Propiedad | Inicio Inmobiliaria';
-    const description = `${price ? `${price.moneda} ${price.precio}` : 'Precio a consultar'} · ${property.ubicaciones?.ciudad || 'Córdoba'} · Inicio Inmobiliaria`;
-    const escaped = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escaped(title)}</title><meta property="og:type" content="website"><meta property="og:title" content="${escaped(title)}"><meta property="og:description" content="${escaped(description)}"><meta property="og:image" content="${escaped(image)}"><meta property="og:url" content="${escaped(request.url)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escaped(title)}"><meta name="twitter:description" content="${escaped(description)}"><meta name="twitter:image" content="${escaped(image)}"></head><body><h1>${escaped(title)}</h1></body></html>`;
-    return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, s-maxage=300' } });
+
+    const operation = property.operaciones_propiedad?.[0];
+    const images = property.imagenes_propiedad ?? [];
+    const image =
+      (images.find((item: { es_principal?: boolean }) => item.es_principal) ?? images[0])?.url_imagen ||
+      new URL('/logo_grande_fondo_azul.png', request.url).href;
+    const price = operation
+      ? `${operation.moneda} ${Number(operation.precio).toLocaleString('es-AR')}`
+      : 'Precio a consultar';
+    const title = escapeHtml(property.titulo || 'Propiedad | Inicio Inmobiliaria');
+    const description = escapeHtml(`${price} · ${property.ubicaciones?.ciudad || 'Córdoba'} · Inicio Inmobiliaria`);
+    const imageUrl = escapeHtml(image);
+
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${title}</title><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${imageUrl}"><meta property="og:url" content="${escapeHtml(request.url)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${imageUrl}"></head><body><h1>${title}</h1></body></html>`;
+
+    return new Response(html, {
+      headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, s-maxage=300', vary: 'User-Agent' },
+    });
   } catch {
-    return fetch(request);
+    return;
   }
 }
 

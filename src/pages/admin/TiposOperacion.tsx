@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/useToast';
 import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import { Plus, Edit2, Trash2, DollarSign, Loader2, Save, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 interface TipoOperacion {
   id: number;
@@ -27,7 +26,7 @@ const TiposOperacion: React.FC = () => {
   const fetchTipos = async () => {
     setLoading(true);
     try {
-      const response = await axios.get(`${API_URL}/tipos-operacion`); // Usar endpoint correcto
+      const response = await apiClient.get(`/tipos-operacion`); // Usar endpoint correcto
       setTipos(response.data || []);
     } catch (error) {
       console.error('Error al cargar tipos de operación:', error);
@@ -57,10 +56,10 @@ const TiposOperacion: React.FC = () => {
     setLoading(true);
     try {
       if (editingId) {
-        await axios.put(`${API_URL}/tipos-operacion/${editingId}`, form);
+        await apiClient.put(`/tipos-operacion/${editingId}`, form);
         showToast('Tipo de operación actualizado correctamente', 'success');
       } else {
-        await axios.post(`${API_URL}/tipos-operacion`, form);
+        await apiClient.post(`/tipos-operacion`, form);
         showToast('Tipo de operación creado correctamente', 'success');
       }
       await fetchTipos();
@@ -87,7 +86,7 @@ const TiposOperacion: React.FC = () => {
     
     setLoading(true);
     try {
-      await axios.delete(`${API_URL}/tipos-operacion/${id}`);
+      await apiClient.delete(`/tipos-operacion/${id}`);
       showToast('Tipo de operación eliminado correctamente', 'success');
       await fetchTipos();
     } catch (error) {

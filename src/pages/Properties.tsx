@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { MessageCircle, Home, ChevronUp, Filter, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import heroImage from '@/assets/hero-bg.jpg';
-import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { trackClickWhatsApp } from '@/utils/googleAnalytics';
 
@@ -75,7 +75,6 @@ interface Propiedad {
   }>;
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 const Properties = () => {
   useScrollToTop(); // Hook para scroll automático al inicio al cambiar de página
@@ -91,7 +90,7 @@ const Properties = () => {
   const [tiposPropiedad, setTiposPropiedad] = useState<{ id: number; nombre: string }[]>([]);
   const [ubicaciones, setUbicaciones] = useState<{ ciudad: string; provincia: string; departamento?: string | null; cantidadUbicaciones?: number; cantidadPropiedades?: number }[]>([]);
   const [tiposOperacion, setTiposOperacion] = useState<{ id: number; nombre: string }[]>([]);
-  const { data, loading, error, request } = useApiRequest<Propiedad[]>({ retries: 2, retryDelay: 1500 });
+  const { data, loading, error, request } = useApiRequest<Propiedad[] | { properties?: Propiedad[] }>({ retries: 2, retryDelay: 1500 });
   const propiedades = Array.isArray(data)
   ? data
   : (data && Array.isArray(data.properties) ? data.properties : []);
@@ -108,9 +107,9 @@ const Properties = () => {
     const fetchMeta = async () => {
       try {
         const [tiposRes, ubicacionesRes, tiposOperacionRes] = await Promise.all([
-          axios.get(`${API_URL}/tipos`),
-          axios.get(`${API_URL}/ubicaciones/ciudades-unicas`), // Nuevo endpoint sin duplicados
-          axios.get(`${API_URL}/tipos-operacion`),
+          apiClient.get(`/tipos`),
+          apiClient.get(`/ubicaciones/ciudades-unicas`), // Nuevo endpoint sin duplicados
+          apiClient.get(`/tipos-operacion`),
         ]);
         if (!mounted) return;
         const ubicacionesData = ubicacionesRes.data || [];
@@ -126,7 +125,7 @@ const Properties = () => {
     const fetchProps = async () => {
       await request(async () => {
         // ✅ Endpoint 1: Listar propiedades
-        const propiedadesRes = await axios.get(`${API_URL}/propiedades`);
+        const propiedadesRes = await apiClient.get(`/propiedades`);
         if (!mounted) return [];
         
         localStorage.setItem('propiedades', JSON.stringify(propiedadesRes.data || []));

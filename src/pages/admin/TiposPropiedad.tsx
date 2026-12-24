@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/useToast';
-import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import { 
   Plus, 
   Edit2, 
@@ -14,8 +14,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 interface TipoPropiedad {
   id: number;
@@ -43,7 +41,7 @@ const TiposPropiedad: React.FC = () => {
     const loadTipos = async () => {
       setLoadingData(true);
       try {
-        const response = await axios.get(`${API_URL}/tipos`);
+        const response = await apiClient.get(`/tipos`);
         setTipos(response.data || []);
       } catch (error) {
         console.error('Error al cargar tipos de propiedad:', error);
@@ -86,14 +84,14 @@ const TiposPropiedad: React.FC = () => {
 
       if (editingId) {
         // Actualizar
-        await axios.put(`${API_URL}/tipos/${editingId}`, payload);
+        await apiClient.put(`/tipos/${editingId}`, payload);
         setTipos(prev => prev.map(tipo => 
           tipo.id === editingId ? { ...tipo, ...payload } : tipo
         ));
         showToast('Tipo de propiedad actualizado exitosamente', 'success');
       } else {
         // Crear
-        const response = await axios.post(`${API_URL}/tipos`, payload);
+        const response = await apiClient.post(`/tipos`, payload);
         setTipos(prev => [...prev, response.data]);
         showToast('Tipo de propiedad creado exitosamente', 'success');
       }
@@ -123,7 +121,7 @@ const TiposPropiedad: React.FC = () => {
 
     setLoading(true);
     try {
-      await axios.delete(`${API_URL}/tipos/${id}`);
+      await apiClient.delete(`/tipos/${id}`);
       setTipos(prev => prev.filter(tipo => tipo.id !== id));
       showToast('Tipo de propiedad eliminado exitosamente', 'success');
     } catch (error) {

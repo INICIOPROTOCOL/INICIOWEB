@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+type PropiedadResumen = {
+  operaciones_propiedad?: { tipo_operacion?: { nombre?: string } }[];
+};
 
 const Dashboard: React.FC = () => {
   const [total, setTotal] = useState(0);
@@ -13,11 +15,11 @@ const Dashboard: React.FC = () => {
     const getData = async () => {
       setLoading(true);
       try {
-        const res = await axios.get(`${API_URL}/propiedades`);
+        const res = await apiClient.get(`/propiedades`);
         const propiedades = res.data.data || [];
         setTotal(propiedades.length);
-        setEnVenta(propiedades.filter((p: any) => p.operaciones_propiedad?.some((op: any) => op.tipo_operacion?.nombre === 'venta')).length);
-        setEnAlquiler(propiedades.filter((p: any) => p.operaciones_propiedad?.some((op: any) => op.tipo_operacion?.nombre === 'alquiler')).length);
+        setEnVenta(propiedades.filter((p: PropiedadResumen) => p.operaciones_propiedad?.some((op) => op.tipo_operacion?.nombre === 'venta')).length);
+        setEnAlquiler(propiedades.filter((p: PropiedadResumen) => p.operaciones_propiedad?.some((op) => op.tipo_operacion?.nombre === 'alquiler')).length);
       } catch {
         setTotal(0);
         setEnVenta(0);

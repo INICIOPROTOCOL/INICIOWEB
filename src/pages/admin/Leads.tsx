@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import axios from 'axios';
-import { supabase } from '@/lib/supabaseClient';
+import { apiClient } from '@/lib/apiClient';
 import { useToast } from '@/hooks/useToast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,8 +26,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Search, Mail, Phone, Calendar, Tag, Trash2, ExternalLink, RefreshCw } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 interface LeadAttribution {
   id: number;
@@ -101,21 +98,11 @@ const Leads: React.FC = () => {
   const [orden, setOrden] = useState<'recientes' | 'antiguos'>('recientes');
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
 
-  const getAuthHeaders = async () => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
-    } catch {
-      return {};
-    }
-  };
-
   const fetchLeads = async () => {
     setLoading(true);
     setError(null);
     try {
-      const headers = await getAuthHeaders();
-      const res = await axios.get(`${API_URL}/contactos`, { headers });
+      const res = await apiClient.get(`/contactos`);
       setLeads(Array.isArray(res.data) ? res.data : []);
     } catch {
       setError('No se pudieron cargar los leads. Verificá que el backend esté corriendo y accesible.');
@@ -126,7 +113,6 @@ const Leads: React.FC = () => {
 
   useEffect(() => {
     fetchLeads();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const getCanal = (lead: Lead) => lead.lead_attribution?.utm_source || 'Directo / orgánico';
@@ -199,8 +185,7 @@ const Leads: React.FC = () => {
     setLeads((prev) => prev.map((l) => (l.id === lead.id ? { ...l, estado: nuevoEstado } : l)));
     setSelectedLead((prev) => (prev && prev.id === lead.id ? { ...prev, estado: nuevoEstado } : prev));
     try {
-      const headers = await getAuthHeaders();
-      await axios.patch(`${API_URL}/contactos/${lead.id}/estado`, { estado: nuevoEstado }, { headers });
+      await apiClient.patch(`/contactos/${lead.id}/estado`, { estado: nuevoEstado });
       showToast('Estado actualizado', 'success');
     } catch {
       setLeads((prev) => prev.map((l) => (l.id === lead.id ? { ...l, estado: previous } : l)));
@@ -211,8 +196,7 @@ const Leads: React.FC = () => {
 
   const handleDelete = async (lead: Lead) => {
     try {
-      const headers = await getAuthHeaders();
-      await axios.delete(`${API_URL}/contactos/${lead.id}`, { headers });
+      await apiClient.delete(`/contactos/${lead.id}`);
       setLeads((prev) => prev.filter((l) => l.id !== lead.id));
       setSelectedLead((prev) => (prev && prev.id === lead.id ? null : prev));
       showToast('Lead eliminado', 'success');

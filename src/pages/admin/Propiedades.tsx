@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
-import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import {Plus,Edit2,Trash2,MapPin,Home,Camera,DollarSign,Tag,Save,X,Building,Bath,Car,Bed,Upload,Image as ImageIcon,Smile} from 'lucide-react';
 import Loader from '@/components/ui/Loader';
 import { Button } from '@/components/ui/button';
@@ -14,8 +14,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { MAX_PROPERTY_IMAGES, uploadImageToSupabase, validateImageFile } from '@/lib/uploadImage';
 import { capitalizeAndFixAccent } from '@/utils/capitalize';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 interface TipoOperacion {
   id: number;
@@ -136,8 +134,8 @@ const Propiedades: React.FC = () => {
           return;
         }
         // Consultar el id en la tabla usuarios (backend debe exponer este endpoint)
-        const url = `${API_URL}/usuarios/by-email?email=${encodeURIComponent(email)}`;
-        const res = await axios.get(url);
+        const url = `/usuarios/by-email?email=${encodeURIComponent(email)}`;
+        const res = await apiClient.get(url);
         if (res.data && Array.isArray(res.data) && res.data.length > 0) {
           setAgenteActual(res.data[0].id);
         } else if (res.data && res.data.id) {
@@ -225,17 +223,17 @@ const Propiedades: React.FC = () => {
       setLoadingData(true);
       try {
         const [propsRes, tiposRes, ubicRes, caracRes] = await Promise.all([
-          axios.get(`${API_URL}/propiedades`),
-          axios.get(`${API_URL}/tipos`),
-          axios.get(`${API_URL}/ubicaciones`),
-          axios.get(`${API_URL}/caracteristicas`)
+          apiClient.get(`/propiedades`),
+          apiClient.get(`/tipos`),
+          apiClient.get(`/ubicaciones`),
+          apiClient.get(`/caracteristicas`)
         ]);
         let tiposOpRes;
         try {
-          tiposOpRes = await axios.get(`${API_URL}/tipos-operacion`);
+          tiposOpRes = await apiClient.get(`/tipos-operacion`);
         } catch (error1) {
           try {
-            tiposOpRes = await axios.get(`${API_URL}/operaciones`);
+            tiposOpRes = await apiClient.get(`/operaciones`);
           } catch (error2) {
             tiposOpRes = { data: [] };
           }
@@ -246,7 +244,7 @@ const Propiedades: React.FC = () => {
         setCaracteristicas(caracRes.data || []);
         setTiposOperacion(tiposOpRes.data || []);
         try {
-          const tiposCaracRes = await axios.get(`${API_URL}/tipos-caracteristica`);
+          const tiposCaracRes = await apiClient.get(`/tipos-caracteristica`);
           setTiposCaracteristica(tiposCaracRes.data || []);
         } catch (error) {
           setTiposCaracteristica([
@@ -598,10 +596,10 @@ const Propiedades: React.FC = () => {
 
 
       if (!editingId) {
-        response = await axios.post(`${API_URL}/propiedades`, basePayload);
+        response = await apiClient.post(`/propiedades`, basePayload);
         propiedadId = response.data?.id;
       } else {
-        response = await axios.put(`${API_URL}/propiedades/${editingId}`, basePayload);
+        response = await apiClient.put(`/propiedades/${editingId}`, basePayload);
       }
 
       // 3. Subir imágenes a Supabase con el ID real
@@ -630,7 +628,7 @@ const Propiedades: React.FC = () => {
 
       // 4. Actualizar propiedad con imágenes si corresponde
       if (imagenesPayload.length > 0 && propiedadId) {
-        await axios.put(`${API_URL}/propiedades/${propiedadId}`, {
+        await apiClient.put(`/propiedades/${propiedadId}`, {
           ...basePayload,
           imagenes: imagenesPayload
         });
@@ -638,7 +636,7 @@ const Propiedades: React.FC = () => {
 
       showToast(editingId ? 'Propiedad actualizada correctamente' : 'Propiedad creada correctamente', 'success');
       // Recargar lista
-      const res = await axios.get(`${API_URL}/propiedades`);
+      const res = await apiClient.get(`/propiedades`);
       setPropiedades(res.data || []);
       resetForm();
     } catch (error) {
@@ -696,7 +694,7 @@ const Propiedades: React.FC = () => {
     
     setLoading(true);
     try {
-      await axios.delete(`${API_URL}/propiedades/${id}`);
+      await apiClient.delete(`/propiedades/${id}`);
       showToast('Propiedad eliminada correctamente', 'success');
       setPropiedades(prev => prev.filter(p => p.id !== id));
     } catch (error) {
@@ -722,8 +720,8 @@ const Propiedades: React.FC = () => {
       
       
       // 3️⃣ Enviar el NUEVO estado al backend
-      const response = await axios.patch(
-        `${API_URL}/propiedades/tokko/${propiedad.tokko_id}/destacada`,
+      const response = await apiClient.patch(
+        `/propiedades/tokko/${propiedad.tokko_id}/destacada`,
         { destacada: nuevoEstado }
       );
       

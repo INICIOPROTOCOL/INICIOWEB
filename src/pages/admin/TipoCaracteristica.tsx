@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/useToast';
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import { apiClient } from '@/lib/apiClient';
 
 interface TipoCaracteristica {
   id: number;
@@ -17,7 +15,7 @@ const TipoCaracteristicaPage: React.FC = () => {
   useEffect(() => {
     const getTipos = async () => {
       try {
-        const res = await axios.get(`${API_URL}/tipos-caracteristica`);
+        const res = await apiClient.get(`/tipos-caracteristica`);
         setTipos(res.data.data || []);
       } catch {
         showToast('Error al cargar tipos de característica', 'error');
@@ -30,10 +28,10 @@ const TipoCaracteristicaPage: React.FC = () => {
     e.preventDefault();
     if (!nombre.trim()) return;
     try {
-      await axios.post(`${API_URL}/tipos-caracteristica`, { nombre });
+      await apiClient.post(`/tipos-caracteristica`, { nombre });
       setNombre('');
       showToast('Tipo de característica creado', 'success');
-      const res = await axios.get(`${API_URL}/tipos-caracteristica`);
+      const res = await apiClient.get(`/tipos-caracteristica`);
       setTipos(res.data.data || []);
     } catch {
       showToast('Error al crear tipo de característica', 'error');
@@ -42,9 +40,9 @@ const TipoCaracteristicaPage: React.FC = () => {
 
   const handleEdit = async (id: number, nombre: string) => {
     try {
-      await axios.put(`${API_URL}/tipos-caracteristica/${id}`, { nombre });
+      await apiClient.put(`/tipos-caracteristica/${id}`, { nombre });
       showToast('Tipo de característica actualizado', 'success');
-      const res = await axios.get(`${API_URL}/tipos-caracteristica`);
+      const res = await apiClient.get(`/tipos-caracteristica`);
       setTipos(res.data.data || []);
     } catch {
       showToast('Error al editar tipo de característica', 'error');
@@ -54,7 +52,7 @@ const TipoCaracteristicaPage: React.FC = () => {
   const handleDelete = async (id: number) => {
     if (!window.confirm('¿Seguro que deseas eliminar este tipo de característica?')) return;
     try {
-      await axios.delete(`${API_URL}/tipos-caracteristica/${id}`);
+      await apiClient.delete(`/tipos-caracteristica/${id}`);
       showToast('Tipo de característica eliminado', 'success');
       setTipos(tipos.filter(t => t.id !== id));
     } catch {

@@ -76,6 +76,8 @@ const ensureGtagQueue = () => {
   if (!window.gtag) {
     window.gtag = function gtag() {
       // Igual al snippet oficial y a public/ga-test.html.
+      // gtag exige el objeto `arguments`, no un array.
+      // eslint-disable-next-line prefer-rest-params
       window.dataLayer!.push(arguments);
     } as GtagFunction;
   }

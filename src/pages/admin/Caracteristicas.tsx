@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useToast } from '@/hooks/useToast';
-import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import { Plus, Edit2, Trash2, Tag, Loader2, Save, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,8 +8,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 interface Caracteristica {
   id: number;
@@ -54,8 +52,8 @@ const Caracteristicas: React.FC = () => {
     try {
       // Cargar características y tipos de características desde el backend
       const [caracRes, tiposRes] = await Promise.all([
-        axios.get(`${API_URL}/caracteristicas`),
-        axios.get(`${API_URL}/tipos-caracteristica`)
+        apiClient.get(`/caracteristicas`),
+        apiClient.get(`/tipos-caracteristica`)
       ]);
       
       setCaracteristicas(caracRes.data || []);
@@ -101,10 +99,10 @@ const Caracteristicas: React.FC = () => {
       };
 
       if (editingId) {
-        await axios.put(`${API_URL}/caracteristicas/${editingId}`, payload);
+        await apiClient.put(`/caracteristicas/${editingId}`, payload);
         showToast('Característica actualizada correctamente', 'success');
       } else {
-        await axios.post(`${API_URL}/caracteristicas`, payload);
+        await apiClient.post(`/caracteristicas`, payload);
         showToast('Característica creada correctamente', 'success');
       }
       
@@ -131,7 +129,7 @@ const Caracteristicas: React.FC = () => {
     
     setLoading(true);
     try {
-      await axios.delete(`${API_URL}/caracteristicas/${id}`);
+      await apiClient.delete(`/caracteristicas/${id}`);
       showToast('Característica eliminada correctamente', 'success');
       await fetchData();
     } catch (error) {

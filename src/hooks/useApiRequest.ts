@@ -16,7 +16,7 @@ interface UseApiRequestResult<T> {
 /**
  * Hook para manejar peticiones API con loading, reintentos y mensajes amigables.
  */
-export function useApiRequest<T = any>(options?: UseApiRequestOptions): UseApiRequestResult<T> {
+export function useApiRequest<T = unknown>(options?: UseApiRequestOptions): UseApiRequestResult<T> {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export function useApiRequest<T = any>(options?: UseApiRequestOptions): UseApiRe
         setData(result);
         setLoading(false);
         return;
-      } catch (err: any) {
+      } catch {
         attempts++;
         if (attempts > maxRetries) {
           setError(friendlyError);

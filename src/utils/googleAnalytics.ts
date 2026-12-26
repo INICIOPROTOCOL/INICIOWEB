@@ -1,4 +1,5 @@
 import { trackEvent } from './metaPixel';
+import { registerWhatsappClick } from '@/lib/whatsappEvents';
 
 type GtagCommand = 'js' | 'config' | 'event';
 type GtagParams = Record<string, unknown>;
@@ -272,6 +273,8 @@ export const trackClickWhatsApp = (params: {
   property_id?: string | number;
   property_title?: string;
 }) => {
+  // Todos los botones de WhatsApp pasan por acá antes de abrir wa.me.
+  registerWhatsappClick(params.property_id);
   trackGaEvent('click_whatsapp', params);
   trackEvent('Contact', {
     content_name: params.property_title || 'WhatsApp',

@@ -6,6 +6,9 @@ import Dashboard from "@/pages/admin/Dashboard";
 import TiposOperacion from "@/pages/admin/TiposOperacion";
 import Propiedades from "@/pages/admin/Propiedades";
 import Leads from "@/pages/admin/Leads";
+import Contenido from "@/pages/admin/Contenido";
+import SiteBanner from "@/components/content/SiteBanner";
+import SeoDefaults from "@/components/content/SeoDefaults";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -41,6 +44,8 @@ const PublicLayout = () => {
   return (
     <div className="flex flex-col min-h-screen">
       <Navbar />
+      <SeoDefaults />
+      <SiteBanner />
       <main className="flex-1">
         <Outlet />
       </main>
@@ -121,6 +126,7 @@ const App = () => (
                   <Route path="dashboard" element={<Dashboard />} />
                   <Route path="propiedades" element={<Propiedades />} />
                   <Route path="leads" element={<Leads />} />
+                  <Route path="contenido" element={<Contenido />} />
                   <Route path="tipos" element={<TiposPropiedad />} />
                   <Route path="tipos-operacion" element={<TiposOperacion />} />
                   <Route path="ubicaciones" element={<Ubicaciones />} />

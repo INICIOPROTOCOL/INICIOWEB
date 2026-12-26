@@ -5,20 +5,10 @@ import ContactForm from '@/components/ContactForm';
 import { useScrollToTop } from '@/hooks/useScrollToTop';
 import { useScrollToHash } from '@/hooks/useScrollToHash';
 import { trackClickWhatsApp } from '@/utils/googleAnalytics';
-import { 
-  Phone, 
-  Mail, 
-  MapPin, 
-  Clock, 
-  MessageCircle, 
-  Calendar,
-  Users,
-  Star,
-  ArrowRight,
-  CheckCircle,
-  Shield
-} from 'lucide-react';
+import { Phone, Mail, MapPin, Clock, MessageCircle, ArrowRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useSiteContent } from '@/hooks/useSiteContent';
+import { telHref, waHref, WA_GENERAL } from '@/lib/contact';
 import heroImage from '@/assets/hero-bg.jpg';
 
 const Contact = () => {
@@ -56,40 +46,9 @@ const Contact = () => {
     }
   };
 
-  // Datos de contacto y empresa
-  const contactInfo = {
-    telefono: '+54 3515155669',
-    email: 'inicio.inmob@gmail.com',
-    ubicacion: 'Mendiolaza, Córdoba',
-    horarios: {
-      semana: 'Lun - Vie: 9:00 - 18:00',
-      sabado: 'Sábados: 9:00 - 13:00',
-      domingo: 'Domingos: Solo urgencias'
-    }
-  };
-
-  const whyChooseUs = [
-    {
-      title: 'Atención Personalizada',
-      description: 'Cada cliente recibe un servicio único y adaptado a sus necesidades específicas',
-      icon: Users
-    },
-    {
-      title: 'Respuesta Rápida',
-      description: 'Contestamos todas las consultas en menos de 2 horas durante horario laboral',
-      icon: MessageCircle
-    },
-    {
-      title: 'Experiencia Comprobada',
-      description: 'Más de 3 años ayudando a familias a encontrar su hogar ideal',
-      icon: Star
-    },
-    {
-      title: 'Transparencia Total',
-      description: 'Sin costos ocultos, información clara y procesos transparentes',
-      icon: Shield
-    }
-  ];
+  const contacto = useSiteContent('contacto');
+  const whatsappHref = waHref(contacto.whatsapp, WA_GENERAL);
+  const hasMap = contacto.lat !== null && contacto.lng !== null;
 
   return (
     <div className="min-h-screen">
@@ -109,7 +68,7 @@ const Contact = () => {
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
               <a
-                href="https://wa.me/5493515155669?text=Hola,%20quiero%20información%20sobre%20sus%20servicios%20inmobiliarios"
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackClickWhatsApp({ location: 'contact_hero' })}
@@ -120,7 +79,7 @@ const Contact = () => {
               </a>
               {/* Botón de llamar - Solo visible en móviles */}
               <a
-                href="tel:+5493515155669"
+                href={telHref(contacto.phone)}
                 className="sm:hidden inline-flex items-center justify-center px-6 py-3 bg-white/20 hover:bg-white/30 text-white rounded-lg transition-all duration-300 font-semibold transform hover:scale-105 shadow-lg hover:shadow-xl backdrop-blur-sm border border-white/30"
               >
                 <Phone className="h-5 w-5 mr-2" />
@@ -154,10 +113,10 @@ const Contact = () => {
                   Teléfono
                 </h3>
                 <p className="text-lg font-medium text-[#ec520b] mb-2 font-montserrat">
-                  {contactInfo.telefono}
+                  {contacto.phone}
                 </p>
                 <a
-                  href={`tel:${contactInfo.telefono}`}
+                  href={telHref(contacto.phone)}
                   className="inline-flex items-center text-[#ec520b] hover:text-[#022550] font-medium transition-colors font-montserrat"
                 >
                   Llamar ahora
@@ -175,11 +134,11 @@ const Contact = () => {
                 <h3 className="text-xl font-semibold text-gray-900 mb-3 font-poppins">
                   Email
                 </h3>
-                <p className="text-lg font-medium text-[#022550] mb-2 font-montserrat">
-                  {contactInfo.email}
+                <p className="text-lg font-medium text-[#022550] mb-2 font-montserrat break-words [overflow-wrap:anywhere]">
+                  {contacto.email}
                 </p>
                 <a
-                  href={`mailto:${contactInfo.email}`}
+                  href={`mailto:${contacto.email}`}
                   className="inline-flex items-center text-[#022550] hover:text-[#ec520b] font-medium transition-colors font-montserrat"
                 >
                   Enviar email
@@ -200,11 +159,27 @@ const Contact = () => {
                     Oficina
                   </h3>
                   <p className="text-lg font-medium text-green-700 mb-2 font-montserrat">
-                    {contactInfo.ubicacion}
+                    {contacto.address}
                   </p>
                   <p className="text-gray-600 text-sm mb-4 font-montserrat">
                     Atención presencial con cita previa
                   </p>
+                  {contacto.hours && (
+                    <p className="text-gray-600 text-sm font-montserrat break-words">
+                      <Clock className="inline h-4 w-4 mr-1" />
+                      {contacto.hours}
+                    </p>
+                  )}
+                  {hasMap && (
+                    <a
+                      href={`https://www.google.com/maps?q=${contacto.lat},${contacto.lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block mt-2 py-2 text-green-700 font-medium underline"
+                    >
+                      Ver en el mapa
+                    </a>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -298,7 +273,7 @@ const Contact = () => {
       {/* Botón Flotante de WhatsApp */}
       <div className="fixed bottom-6 right-6 z-50">
         <a
-          href="https://wa.me/5493515155669?text=Hola,%20quiero%20información%20sobre%20sus%20servicios%20inmobiliarios"
+          href={whatsappHref}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackClickWhatsApp({ location: 'contact_floating' })}

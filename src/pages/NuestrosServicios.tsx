@@ -18,9 +18,12 @@ import {
   Users
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useSiteContent } from '@/hooks/useSiteContent';
+import { waHref, WA_GENERAL } from '@/lib/contact';
 import heroImage from '@/assets/hero-bg.jpg';
 
 const NuestrosServicios = () => {
+  const { whatsapp } = useSiteContent('contacto');
   useScrollToHash();
 
   // Datos detallados de servicios - Actualizar colores a naranja corporativo
@@ -198,7 +201,7 @@ const NuestrosServicios = () => {
       {/* Botón Flotante de WhatsApp - SIN animación de pulso */}
       <div className="fixed bottom-6 right-6 z-50">
         <a
-	          href="https://wa.me/message/2672WUGF2M56K1"
+	          href={waHref(whatsapp, WA_GENERAL)}
 	          target="_blank"
 	          rel="noopener noreferrer"
 	          onClick={() => trackClickWhatsApp({ location: 'servicios_floating' })}

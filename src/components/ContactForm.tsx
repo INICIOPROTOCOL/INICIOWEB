@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { useApiRequest } from '@/hooks/useApiRequest';
 import { apiClient } from '@/lib/apiClient';
 import { Card, CardContent } from '@/components/ui/card';
+import { useSiteContent } from '@/hooks/useSiteContent';
+import { waHref, WA_GENERAL } from '@/lib/contact';
 import { createEventId, getMetaCookies, trackEvent } from '@/utils/metaPixel';
 import { trackClickWhatsApp, trackGenerateLead } from '@/utils/googleAnalytics';
 import { buildTrackingEnvelope } from '@/utils/trackingAttribution';
@@ -46,6 +48,7 @@ const ContactForm = ({
   propertyTitle,
   leadType = "form"
 }: ContactFormProps) => {
+  const contacto = useSiteContent('contacto');
   // Estado para el formulario de contacto
   const [contactForm, setContactForm] = useState({
     nombre: '',
@@ -339,7 +342,7 @@ const ContactForm = ({
             </div>
             <div className="min-w-0">
               <div className="font-medium text-[#022550]">Teléfono</div>
-              <div className="text-[#ec520b] font-semibold">+54 3515155669</div>
+              <div className="text-[#ec520b] font-semibold">{contacto.phone}</div>
             </div>
           </div>
           {/* Email */}
@@ -349,17 +352,14 @@ const ContactForm = ({
             </div>
             <div className="min-w-0">
               <div className="font-medium text-[#022550]">Email</div>
-              <div className="text-[#ec520b] font-semibold break-normal">
-  inicio.inmob@gmail.com
-</div>
-
-
+              {/* Solo un email mas largo de lo habitual se corta, para no salirse de la tarjeta. */}
+              <div className={`text-[#ec520b] font-semibold ${contacto.email.length > 28 ? '[overflow-wrap:anywhere]' : 'break-normal'}`}>{contacto.email}</div>
             </div>
           </div>
           {/* WhatsApp */}
           <div className="pt-4 border-t border-gray-200">
             <a 
-              href="https://wa.me/5493515155669?text=Hola,%20quiero%20información%20sobre%20sus%20servicios%20inmobiliarios" 
+              href={waHref(contacto.whatsapp, WA_GENERAL)}
               target="_blank" 
               rel="noopener noreferrer"
               onClick={() => trackClickWhatsApp({ location: 'contact_form_info' })}

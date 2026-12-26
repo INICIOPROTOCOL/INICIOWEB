@@ -39,3 +39,17 @@ export async function uploadImageToSupabase(file: File, propiedadId: string | nu
 
   return publicUrlData.publicUrl;
 }
+
+
+// Imagenes del contenido institucional: mismo bucket, carpeta contenido/.
+export async function uploadSiteImage(file: File, section: string) {
+  validateImageFile(file);
+  const fileExt = file.name.split('.').pop()!.toLowerCase();
+  const filePath = `contenido/${section}/${Date.now()}.${fileExt}`;
+  const bucket = supabase.storage.from('propiedades-inmobiliaria');
+
+  const { error } = await bucket.upload(filePath, file);
+  if (error) throw error;
+
+  return bucket.getPublicUrl(filePath).data.publicUrl;
+}

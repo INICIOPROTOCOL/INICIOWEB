@@ -5,6 +5,9 @@ import { Menu, MessageCircle } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { trackClickWhatsApp } from "@/utils/googleAnalytics";
 
+import { useSiteContent } from "@/hooks/useSiteContent";
+import { waHref } from "@/lib/contact";
+
 const servicios = [
   { href: "/nuestros-servicios#ventas", label: "Ventas" },
   { href: "/nuestros-servicios#alquileres", label: "Alquileres" },
@@ -17,6 +20,7 @@ const servicios = [
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
+  const { whatsapp } = useSiteContent('contacto');
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -217,7 +221,7 @@ const Navbar = () => {
                 {/* Footer del menú móvil */}
                 <div className="px-6 py-4 border-t border-white/10">
                   <a
-                    href="https://wa.me/5493515155669?text=Hola,%20quiero%20información%20sobre%20sus%20servicios"
+                    href={waHref(whatsapp, 'Hola, quiero información sobre sus servicios')}
 	                    target="_blank"
 	                    rel="noopener noreferrer"
 	                    onClick={() => {

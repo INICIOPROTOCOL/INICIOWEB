@@ -268,3 +268,19 @@ curl http://localhost:3000/api/propiedades/99999
 Si hay dudas sobre la implementación del frontend o necesitan ajustar algo en la estructura de datos, avisar.
 
 **Prioridad ALTA:** Generar slugs para todas las propiedades existentes.
+
+## Admin: dashboard, leads y clics de WhatsApp (2026-12)
+
+Contrato completo en `docs/api-endpoints.md` del backend. Tipos en `src/lib/adminApi.ts`.
+
+| Uso | Endpoint | Dónde |
+|---|---|---|
+| KPIs | `GET /admin/stats` | `useAdminStats` (Inicio) |
+| Estado del sync | `GET /admin/sync-status` | `useSyncStatus` (Inicio y Propiedades) |
+| Pipeline | `GET /admin/leads`, `PATCH /admin/leads/:kind/:id` | `useAdminLeads` (Leads) |
+| Clic de WhatsApp (público) | `POST /eventos/whatsapp` | `src/lib/whatsappEvents.ts`, llamado desde `trackClickWhatsApp` |
+
+- Todo botón de WhatsApp nuevo del sitio público tiene que llamar a
+  `trackClickWhatsApp` antes de abrir `wa.me`; si no, ese contacto no se cuenta.
+- Requiere el backend con esos endpoints desplegado antes que el front.
+- `VITE_TOKKO_PROPERTY_URL` (opcional) define el link "Ver en Tokko".

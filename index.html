@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Inicio Negocios Inmobiliarios</title>
-    <meta name="description" content="Protocolo Project" />
+    <meta name="description" content="Venta, alquiler y tasación de propiedades en Mendiolaza, Villa Allende y Sierras Chicas, Córdoba." />
     <meta name="author" content="Protocolo" />
     
     <!-- Meta tags anti-caché para asegurar contenido fresco -->
@@ -15,16 +15,37 @@
     <meta name="expires" content="0" />
     <meta name="pragma" content="no-cache" />
 
-    <meta property="og:title" content="protocol-project" />
-    <meta property="og:description" content="Protocolo Project" />
+    <meta property="og:title" content="Inicio Negocios Inmobiliarios" />
+    <meta property="og:description" content="Venta, alquiler y tasación de propiedades en Mendiolaza, Villa Allende y Sierras Chicas, Córdoba." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/home_screen.png" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-	    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Raleway:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" href="/fonts/montserrat-400-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preconnect" href="https://iniciowebbackend-production.up.railway.app" crossorigin />
+    <link rel="preconnect" href="https://static.tokkobroker.com" />
+    <script>
+      // Inicio y listado necesitan las propiedades: se piden sin esperar a que cargue la app.
+      (function () {
+        var api = '%VITE_API_URL%';
+        if (api.indexOf('http') !== 0 || (location.pathname !== '/' && location.pathname !== '/propiedades')) return;
+        window.__propiedades = fetch(api + '/propiedades').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      })();
+    </script>
+    <script>
+      // La foto de portada es lo mas grande del inicio: se pide antes de cargar la app.
+      if (location.pathname === '/') {
+        var l = document.createElement('link');
+        l.rel = 'preload';
+        l.as = 'image';
+        l.setAttribute('imagesrcset', '/img/hero-640.webp 640w, /img/hero-1024.webp 1024w, /img/hero-1600.webp 1600w');
+        l.setAttribute('imagesizes', '(max-width: 640px) 320px, 100vw');
+        l.setAttribute('fetchpriority', 'high');
+        document.head.appendChild(l);
+      }
+    </script>
 
-	    <!-- Google Analytics 4: inicialización en src/utils/googleAnalytics.ts (ensureGoogleAnalytics) -->
+    <!-- Google Analytics 4: inicialización en src/utils/googleAnalytics.ts (ensureGoogleAnalytics) -->
 
 	    <!-- Meta Pixel Code -->
 	    <!-- Script loading moved to React component (main.tsx) -->

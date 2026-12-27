@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import PropertyMap from '@/components/PropertyMap';
 import { apiClient } from '@/lib/apiClient';
+import { contactRejectionMessage } from '@/lib/contactError';
 import { createEventId, getMetaCookies, trackEvent } from '@/utils/metaPixel';
 import { trackClickWhatsApp, trackGenerateLead, trackViewProperty } from '@/utils/googleAnalytics';
 import { buildTrackingEnvelope } from '@/utils/trackingAttribution';
@@ -447,11 +448,17 @@ ${visitForm.mensaje ? `
 
 	    // Usar el hook useApiRequest igual que ContactForm
 	    let submitted = false;
+	    let rejection: string | null = null;
 
 	    await visitFormRequest(async () => {
-	      const { data: result } = await apiClient.post('/contactos', payload);
-	      submitted = true;
-	      return result;
+	      try {
+	        const { data: result } = await apiClient.post('/contactos', payload);
+	        submitted = true;
+	        return result;
+	      } catch (err) {
+	        rejection = contactRejectionMessage(err);
+	        if (!rejection) throw err;
+	      }
 	    });
 	
 	    // Manejar resultado igual que ContactForm
@@ -476,7 +483,7 @@ ${visitForm.mensaje ? `
         mensaje: ''
       });
     } else {
-      showToast('error', `Error al enviar solicitud: ${visitFormError}`);
+      showToast('error', rejection ?? `Error al enviar solicitud: ${visitFormError}`);
     }
   };
 

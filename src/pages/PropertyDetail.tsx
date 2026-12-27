@@ -10,6 +10,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import PropertyMap from '@/components/PropertyMap';
+import ResponsiveImage from '@/components/ResponsiveImage';
+import * as Dialog from '@radix-ui/react-dialog';
+import { getPublicLocation } from '@/lib/location';
 import { apiClient } from '@/lib/apiClient';
 import { createEventId, getMetaCookies, trackEvent } from '@/utils/metaPixel';
 import { trackClickWhatsApp, trackGenerateLead, trackViewProperty } from '@/utils/googleAnalytics';
@@ -35,6 +38,7 @@ interface PropiedadDetalle {
   banos?: number;
   garages?: number;
   direccion: string;
+  direccionAproximada?: boolean;
   latitud?: number;
   longitud?: number;
   estado_propiedad?: string;
@@ -251,9 +255,6 @@ const PropertyDetail = () => {
         } else if (e.key === 'ArrowLeft') {
           e.preventDefault();
           prevImage();
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          setIsGalleryOpen(false);
         }
       }
     };
@@ -385,11 +386,7 @@ const PropertyDetail = () => {
       ? `${tipoOperacionNombre} - ${formatPrice(operacionPrincipal.precio, operacionPrincipal.moneda)}`
       : 'Precio a consultar';
     
-    const ubicacionCompleta = [
-      propiedad.direccion,
-      propiedad.ubicaciones?.ciudad,
-      propiedad.ubicaciones?.barrio
-    ].filter(Boolean).join(', ');
+    const ubicacionCompleta = getPublicLocation(propiedad);
 
     // Construir características principales para el resumen
     const caracteristicasPrincipales = [];
@@ -570,6 +567,7 @@ ${visitForm.mensaje ? `
             <button 
               onClick={() => setToast({ show: false, type: 'success', message: '' })}
               className="ml-3 text-white hover:text-gray-200"
+              aria-label="Cerrar notificación"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -592,13 +590,16 @@ ${visitForm.mensaje ? `
       )}
       
       {/* Modal de Galería Premium con Navegación por Teclado */}
-      {isGalleryOpen && (
-        <div className="fixed inset-0 bg-black/95 z-50 flex items-center justify-center backdrop-blur-sm">
+      <Dialog.Root open={isGalleryOpen} onOpenChange={setIsGalleryOpen}>
+        <Dialog.Portal>
+        <Dialog.Content aria-describedby={undefined} className="fixed inset-0 bg-black/95 z-50 flex items-center justify-center backdrop-blur-sm">
+          <Dialog.Title className="sr-only">Galería de fotos de {propiedad.titulo}</Dialog.Title>
           {/* Botón cerrar mejorado */}
           <button
             onClick={() => setIsGalleryOpen(false)}
             className="absolute top-6 right-6 text-white hover:text-[#ec520b] z-10 bg-black/50 p-3 rounded-full hover:bg-black/70 transition-all duration-300"
             title="Cerrar (Esc)"
+            aria-label="Cerrar galería"
           >
             <X className="h-6 w-6" />
           </button>
@@ -617,10 +618,13 @@ ${visitForm.mensaje ? `
                   onTouchStart={handleTouchStart}
                   onTouchEnd={handleTouchEnd}
                 >
-                  <img
+                  <ResponsiveImage
                     src={getImageUrl(imagenes[currentImageIndex], currentImageIndex)}
+                    width={800}
+                    height={600}
+                    sizes="(max-width: 900px) 92vw, 800px"
                     alt={`${propiedad.titulo} - Imagen ${currentImageIndex + 1}`}
-                    className="max-w-full max-h-full object-contain rounded-xl shadow-2xl"
+                    className="w-[min(92vw,800px)] h-auto max-h-[75vh] aspect-[4/3] object-contain rounded-xl shadow-2xl"
                     style={{ 
                       boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(236, 82, 11, 0.3)' 
                     }}
@@ -636,6 +640,7 @@ ${visitForm.mensaje ? `
                       onClick={prevImage}
                       className="absolute left-4 sm:left-8 top-1/2 transform -translate-y-1/2 bg-[#ec520b]/90 hover:bg-[#ec520b] text-white p-4 rounded-full shadow-2xl transition-all duration-300 hover:scale-110 group"
                       title="Anterior (←)"
+                      aria-label="Foto anterior"
                     >
                       <ArrowLeft className="h-6 w-6 group-hover:scale-110 transition-transform" />
                     </button>
@@ -643,6 +648,7 @@ ${visitForm.mensaje ? `
                       onClick={nextImage}
                       className="absolute right-4 sm:right-8 top-1/2 transform -translate-y-1/2 bg-[#ec520b]/90 hover:bg-[#ec520b] text-white p-4 rounded-full shadow-2xl transition-all duration-300 hover:scale-110 group"
                       title="Siguiente (→)"
+                      aria-label="Foto siguiente"
                     >
                       <ArrowRight className="h-6 w-6 group-hover:scale-110 transition-transform" />
                     </button>
@@ -660,6 +666,9 @@ ${visitForm.mensaje ? `
                 {imagenes.slice(0, Math.min(imagenes.length, 10)).map((_, index) => (
                   <button
                     key={index}
+                    type="button"
+                    aria-label={`Ver foto ${index + 1}`}
+                    aria-current={index === currentImageIndex}
                     onClick={() => setCurrentImageIndex(index)}
                     className={`w-3 h-3 rounded-full transition-all duration-300 ${
                       index === currentImageIndex
@@ -679,8 +688,9 @@ ${visitForm.mensaje ? `
               {currentImageIndex + 1} de {imagenes.length}
             </div>
           </div>
-        </div>
-      )}
+        </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {/* Main Content Mejorado */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
@@ -690,17 +700,21 @@ ${visitForm.mensaje ? `
             {imagenes.length > 0 ? (
               <div className="space-y-3">
                 {/* Imagen Principal - fluida en altura según pantalla */}
-                <div
-                  className="relative rounded-2xl overflow-hidden cursor-pointer group shadow-md border border-gray-200 h-[260px] sm:h-[360px] lg:h-[440px] bg-white"
+                <button
+                  type="button"
+                  aria-label={`Ver galería (${imagenes.length} fotos)`}
+                  className="block w-full relative rounded-2xl overflow-hidden cursor-pointer group shadow-md border border-gray-200 h-[260px] sm:h-[360px] lg:h-[440px] bg-white"
                   onClick={() => { setCurrentImageIndex(0); setIsGalleryOpen(true); }}
                 >
-                  <img
+                  <ResponsiveImage
                     src={getImageUrl(imagenes[0], 0)}
                     alt={propiedad.titulo}
+                    width={800}
+                    height={440}
                     sizes="(max-width: 1024px) 100vw, 66vw"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     onError={() => handleImageError(0)}
-                    loading="lazy"
+                    loading="eager"
                   />
                   {/* Overlay con degradado para mejor visibilidad del texto */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
@@ -710,49 +724,59 @@ ${visitForm.mensaje ? `
                     <Eye className="h-4 w-4" />
                     Ver galería ({imagenes.length})
                   </div>
-                </div>
+                </button>
 
                 {/* Miniaturas - Solo 2 imágenes medianas + contador */}
                 {imagenes.length > 1 && (
                   <div className="grid grid-cols-3 gap-3 h-[90px] sm:h-[120px]">
                     {/* Primera miniatura */}
                     {imagenes[1] && (
-                      <div
+                      <button
+                        type="button"
+                        aria-label="Ver foto 2"
                         className="rounded-xl overflow-hidden cursor-pointer group relative shadow-sm border border-gray-200 bg-white transition-shadow duration-300 hover:shadow-md"
                         onClick={() => { setCurrentImageIndex(1); setIsGalleryOpen(true); }}
                       >
-                        <img
+                        <ResponsiveImage
                           src={getImageUrl(imagenes[1], 1)}
+                          width={400}
+                          height={240}
                           alt={`${propiedad.titulo} - Imagen 2`}
-                          sizes="(max-width: 640px) 50vw, 33vw"
+                          sizes="(max-width: 640px) 33vw, 22vw"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           onError={() => handleImageError(1)}
                           loading="lazy"
                         />
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
-                      </div>
+                      </button>
                     )}
 
                     {/* Segunda miniatura */}
                     {imagenes[2] && (
-                      <div
+                      <button
+                        type="button"
+                        aria-label="Ver foto 3"
                         className="rounded-xl overflow-hidden cursor-pointer group relative shadow-sm border border-gray-200 bg-white transition-shadow duration-300 hover:shadow-md"
                         onClick={() => { setCurrentImageIndex(2); setIsGalleryOpen(true); }}
                       >
-                        <img
+                        <ResponsiveImage
                           src={getImageUrl(imagenes[2], 2)}
+                          width={400}
+                          height={240}
                           alt={`${propiedad.titulo} - Imagen 3`}
-                          sizes="(max-width: 640px) 50vw, 33vw"
+                          sizes="(max-width: 640px) 33vw, 22vw"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           onError={() => handleImageError(2)}
                           loading="lazy"
                         />
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
-                      </div>
+                      </button>
                     )}
 
                     {/* Botón Ver Más */}
-                    <div
+                    <button
+                      type="button"
+                      aria-label="Ver todas las fotos"
                       className="rounded-xl cursor-pointer group relative shadow-sm bg-[#022550] text-white transition-shadow duration-300 hover:shadow-md flex flex-col items-center justify-center"
                       onClick={() => setIsGalleryOpen(true)}
                     >
@@ -760,7 +784,7 @@ ${visitForm.mensaje ? `
                         <div className="text-xl sm:text-2xl font-bold mb-0.5">+{imagenes.length - 3}</div>
                         <div className="text-xs font-medium opacity-90">más fotos</div>
                       </div>
-                    </div>
+                    </button>
                   </div>
                 )}
               </div>
@@ -841,7 +865,8 @@ ${visitForm.mensaje ? `
                   latitude={propiedad.latitud}
                   longitude={propiedad.longitud}
                   title={propiedad.titulo}
-                  address={`${propiedad.direccion}${propiedad.ubicaciones?.ciudad ? `, ${propiedad.ubicaciones.ciudad}` : ''}${propiedad.ubicaciones?.barrio ? `, ${propiedad.ubicaciones.barrio}` : ''}`}
+                  address={getPublicLocation(propiedad)}
+                  approximate={propiedad.direccionAproximada === true}
                   zoom={16}
                   height="400px"
                 />
@@ -852,7 +877,7 @@ ${visitForm.mensaje ? `
               <section className="mt-6" aria-labelledby="similares-title">
                 <div className="flex items-end justify-between mb-3"><div><p className="text-xs uppercase tracking-widest text-[#ec520b] font-semibold">También puede interesarte</p><h2 id="similares-title" className="text-xl font-bold text-[#022550] font-poppins">Propiedades similares</h2></div><a href="/propiedades" className="text-sm text-[#022550] underline underline-offset-4">Ver todas</a></div>
                 <div className="grid gap-4 sm:grid-cols-3">
-                  {similarProperties.map((similar) => <a key={similar.id} href={`/propiedad/${similar.slug || similar.id}`} className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ec520b]"><div className="aspect-[4/3] bg-gray-100"><img src={similar.imagenes_propiedad?.[0]?.url_imagen || propertyPlaceholder} alt={similar.titulo} loading="lazy" className="h-full w-full object-cover transition-transform group-hover:scale-105" /></div><div className="p-3"><p className="line-clamp-2 text-sm font-semibold text-[#022550]">{similar.titulo}</p><p className="mt-1 text-xs text-gray-500">{similar.ubicaciones?.ciudad || 'Ubicación a consultar'}</p></div></a>)}
+                  {similarProperties.map((similar) => <a key={similar.id} href={`/propiedad/${similar.slug || similar.id}`} className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#ec520b]"><div className="aspect-[4/3] bg-gray-100"><ResponsiveImage src={similar.imagenes_propiedad?.[0]?.url_imagen || propertyPlaceholder} alt={similar.titulo} width={400} height={300} sizes="(max-width: 640px) 100vw, 22vw" loading="lazy" className="h-full w-full object-cover transition-transform group-hover:scale-105" /></div><div className="p-3"><p className="line-clamp-2 text-sm font-semibold text-[#022550]">{similar.titulo}</p><p className="mt-1 text-xs text-gray-500">{similar.ubicaciones?.ciudad || 'Ubicación a consultar'}</p></div></a>)}
                 </div>
               </section>
             )}
@@ -923,9 +948,7 @@ ${visitForm.mensaje ? `
               <div className="flex items-center text-gray-500 mt-1.5">
                 <MapPin className="h-4 w-4 mr-1.5 text-[#ec520b] shrink-0" />
                 <span className="text-sm">
-                  {propiedad.direccion}
-                  {propiedad.ubicaciones?.ciudad && `, ${propiedad.ubicaciones.ciudad}`}
-                  {propiedad.ubicaciones?.barrio && `, ${propiedad.ubicaciones.barrio}`}
+                  {getPublicLocation(propiedad)}
                 </span>
               </div>
 
@@ -970,7 +993,9 @@ ${visitForm.mensaje ? `
                   <form onSubmit={handleVisitFormSubmit} className="space-y-3">
                     <div className="grid grid-cols-1 gap-3">
                       <div>
+                        <label htmlFor="visita-nombre" className="mb-1 block text-xs font-medium text-gray-700">Nombre completo</label>
                         <Input
+                          id="visita-nombre"
                           placeholder="Nombre completo"
                           value={visitForm.nombre}
                           onChange={(e) => setVisitForm(prev => ({ ...prev, nombre: e.target.value }))}
@@ -979,7 +1004,9 @@ ${visitForm.mensaje ? `
                         />
                       </div>
                       <div>
+                        <label htmlFor="visita-celular" className="mb-1 block text-xs font-medium text-gray-700">Teléfono</label>
                         <Input
+                          id="visita-celular"
                           type="tel"
                           placeholder="Teléfono"
                           value={visitForm.celular}
@@ -989,7 +1016,9 @@ ${visitForm.mensaje ? `
                         />
                       </div>
                       <div>
+                        <label htmlFor="visita-email" className="mb-1 block text-xs font-medium text-gray-700">Email</label>
                         <Input
+                          id="visita-email"
                           type="email"
                           placeholder="Email"
                           value={visitForm.email}
@@ -999,7 +1028,9 @@ ${visitForm.mensaje ? `
                         />
                       </div>
                       <div>
+                        <label htmlFor="visita-fecha" className="mb-1 block text-xs font-medium text-gray-700">Fecha preferida para la visita</label>
                         <Input
+                          id="visita-fecha"
                           type="date"
                           placeholder="Fecha preferida para la visita"
                           value={visitForm.fecha_preferida}
@@ -1009,7 +1040,9 @@ ${visitForm.mensaje ? `
                         />
                       </div>
                       <div>
+                        <label htmlFor="visita-mensaje" className="mb-1 block text-xs font-medium text-gray-700">Mensaje adicional (opcional)</label>
                         <Textarea
+                          id="visita-mensaje"
                           placeholder="Mensaje adicional (opcional)"
                           value={visitForm.mensaje}
                           onChange={(e) => setVisitForm(prev => ({ ...prev, mensaje: e.target.value }))}
@@ -1092,7 +1125,8 @@ ${visitForm.mensaje ? `
 	          property_id: propiedad.id,
 	          property_title: propiedad.titulo,
 	        })}
-	        className="hidden lg:flex fixed bottom-6 right-6 bg-green-500 hover:bg-green-600 text-white p-4 rounded-full shadow-lg transition-all duration-300 z-40 group"
+	        aria-label="Contactar por WhatsApp"
+        className="hidden lg:flex fixed bottom-6 right-6 bg-green-500 hover:bg-green-600 text-white p-4 rounded-full shadow-lg transition-all duration-300 z-40 group"
 	      >
         <MessageCircle className="h-6 w-6" />
         <span className="absolute bottom-full right-0 mb-2 px-3 py-1 bg-gray-800 text-white text-sm rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">

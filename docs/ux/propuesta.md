@@ -37,3 +37,9 @@ Las capturas están en `docs/ux/before/` (`origin/dev`) y `docs/ux/after/` (esta
 | UX-5 | Optimización/CDN de imágenes responsive y formatos AVIF/WebP. | Alto / medio | Storage/CDN |
 | UX-6 | Auditoría automatizada de contraste, foco, teclado y lector de pantalla. | Medio / bajo | Playwright/Axe |
 | UX-7 | Code splitting de rutas públicas para reducir el bundle inicial. | Medio / medio | Medición Lighthouse |
+
+## Decisiones
+
+- **El middleware OG excluye a Googlebot a propósito.** Solo responde a bots de vista previa de enlaces (WhatsApp, Facebook, X, LinkedIn, Slack, Telegram, Discord), que no ejecutan JavaScript. Googlebot recibe la SPA completa, la renderiza e indexa los metadatos y el JSON-LD que agrega el cliente; servirle un HTML mínimo distinto al de los usuarios le haría indexar una página sin contenido (y se parecería a cloaking). La indexación no está verificada en Search Console.
+- **Dirección aproximada** (`direccionAproximada: true`): la UI muestra barrio/ciudad, el mapa un círculo de ~500 m sin pin y el mensaje de visita no lleva la calle. Sin el campo (API actual) no cambia nada. La respuesta de la API sigue trayendo calle y coordenadas: ocultarlas del todo requiere cambiar el backend. El título y la descripción se muestran tal como vienen.
+- **`srcset`** usa el optimizador de imágenes de Vercel (400/640/800 px) solo para fotos de `static.tokkobroker.com`; en local, con otro host o si falla (cuota del plan), se carga la original.

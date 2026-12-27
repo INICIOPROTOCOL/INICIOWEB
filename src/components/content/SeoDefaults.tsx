@@ -1,30 +1,42 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useSiteContent } from '@/hooks/useSiteContent';
+import { pageMeta } from '@/content/pageMeta';
 
-function setMeta(attribute: 'name' | 'property', key: string, content: string) {
-  let tag = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
+function setTag(selector: string, create: () => HTMLElement, attribute: string, value: string) {
+  let tag = document.head.querySelector(selector);
   if (!tag) {
-    tag = document.createElement('meta');
-    tag.setAttribute(attribute, key);
+    tag = create();
     document.head.appendChild(tag);
   }
-  tag.content = content;
+  tag.setAttribute(attribute, value);
 }
 
-// Titulo y descripcion por defecto. La ficha de propiedad maneja los suyos.
+const setMeta = (key: 'name' | 'property', name: string, content: string) =>
+  setTag(`meta[${key}="${name}"]`, () => {
+    const meta = document.createElement('meta');
+    meta.setAttribute(key, name);
+    return meta;
+  }, 'content', content);
+
+// Titulo, descripcion y canonical por pagina. La ficha de propiedad maneja los suyos.
 const SeoDefaults = () => {
-  const { title, description, ogImage } = useSiteContent('seo');
+  const seo = useSiteContent('seo');
   const { pathname } = useLocation();
 
   useEffect(() => {
     if (pathname.startsWith('/propiedad/')) return;
+    const { title, description, indexable } = pageMeta(pathname, seo);
+    const url = `${window.location.origin}${pathname}`;
     document.title = title;
     setMeta('name', 'description', description);
     setMeta('property', 'og:title', title);
     setMeta('property', 'og:description', description);
-    setMeta('property', 'og:image', ogImage || '/home_screen.png');
-  }, [title, description, ogImage, pathname]);
+    setMeta('property', 'og:url', url);
+    setMeta('property', 'og:image', seo.ogImage || '/home_screen.png');
+    setMeta('name', 'robots', indexable ? 'index, follow' : 'noindex');
+    setTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), 'href', url);
+  }, [seo, pathname]);
 
   return null;
 };

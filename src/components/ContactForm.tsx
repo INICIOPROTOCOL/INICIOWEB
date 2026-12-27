@@ -1,532 +1,219 @@
-import { useState, useEffect } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { useApiRequest } from '@/hooks/useApiRequest';
+import { useEffect, useId, useRef, useState } from 'react';
+import { CheckCircle2, Mail, Phone } from 'lucide-react';
+import Section from '@/components/layout/Section';
+import Heading from '@/components/layout/Heading';
+import WhatsAppButton from '@/components/layout/WhatsAppButton';
+import { CONTROL_CLASS } from '@/components/listing/SelectField';
 import { apiClient } from '@/lib/apiClient';
-import { Card, CardContent } from '@/components/ui/card';
+import { telHref } from '@/lib/contact';
+import { validateContact, type ContactValues } from '@/lib/contactForm';
 import { useSiteContent } from '@/hooks/useSiteContent';
-import { waHref, WA_GENERAL } from '@/lib/contact';
 import { createEventId, getMetaCookies, trackEvent } from '@/utils/metaPixel';
-import { trackClickWhatsApp, trackGenerateLead } from '@/utils/googleAnalytics';
+import { trackGenerateLead } from '@/utils/googleAnalytics';
 import { buildTrackingEnvelope } from '@/utils/trackingAttribution';
-import { 
-  ArrowRight, 
-  CheckCircle, 
-  Building, 
-  Mail, 
-  MapPin, 
-  MessageCircle, 
-  Phone, 
-  User
-} from 'lucide-react';
-
+import { cn } from '@/lib/utils';
 
 interface ContactFormProps {
   title?: string;
   subtitle?: string;
   badge?: string;
   showContactInfo?: boolean;
-  showHeader?: boolean; // Nueva prop
-  backgroundImage?: string;
+  showHeader?: boolean;
   className?: string;
-  defaultTipoInmueble?: string; // Nueva prop para pre-seleccionar servicio
-  propertyId?: string; // Nueva prop para recibir el ID de la propiedad
+  defaultTipoInmueble?: string;
+  propertyId?: string;
   propertyTitle?: string;
   leadType?: string;
 }
 
-const ContactForm = ({ 
-  title = "¡Hablemos!",
-  subtitle = "Estamos aquí para ayudarte con todas tus necesidades inmobiliarias",
-  badge = "Contáctanos",
+const CONSULTAS = [
+  'Venta de propiedad',
+  'Compra de propiedad',
+  'Alquiler de propiedad',
+  'Busco alquilar',
+  'Tasación de propiedad',
+  'Asesoramiento legal',
+  'Servicios contables',
+  'Administración de propiedad',
+  'Consulta general',
+];
+
+const FIELDS: { name: keyof ContactValues; label: string; type: string; autoComplete?: string; wide?: boolean }[] = [
+  { name: 'nombre', label: 'Nombre', type: 'text', autoComplete: 'given-name' },
+  { name: 'apellido', label: 'Apellido', type: 'text', autoComplete: 'family-name' },
+  { name: 'celular', label: 'Celular', type: 'tel', autoComplete: 'tel' },
+  { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
+  { name: 'tipoInmueble', label: '¿En qué te podemos asesorar?', type: 'select', wide: true },
+  { name: 'mensaje', label: 'Contanos más detalles', type: 'textarea', wide: true },
+];
+
+const ContactForm = ({
+  title = '¡Hablemos!',
+  subtitle = 'Estamos para ayudarte con todas tus necesidades inmobiliarias.',
+  badge = 'Contactanos',
   showContactInfo = true,
-  showHeader = true, // Por defecto true
-  backgroundImage,
-  className = "",
-  defaultTipoInmueble = "", // Nuevo prop con valor por defecto
-  propertyId, // Recibir el ID de la propiedad
+  showHeader = true,
+  className,
+  defaultTipoInmueble = '',
+  propertyId,
   propertyTitle,
-  leadType = "form"
+  leadType = 'form',
 }: ContactFormProps) => {
   const contacto = useSiteContent('contacto');
-  // Estado para el formulario de contacto
-  const [contactForm, setContactForm] = useState({
-    nombre: '',
-    apellido: '',
-    celular: '',
-    email: '',
-    tipoInmueble: '',
-    mensaje: ''
-  });
-  const [modal, setModal] = useState<{ open: boolean; success: boolean; message: string }>({ open: false, success: false, message: '' });
-  const [toast, setToast] = useState<{ show: boolean; type: 'success' | 'error'; message: string }>({ show: false, type: 'success', message: '' });
-  const { loading, error, request } = useApiRequest({ retries: 2, retryDelay: 1500 });
+  const id = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const empty: ContactValues = { nombre: '', apellido: '', celular: '', email: '', tipoInmueble: defaultTipoInmueble, mensaje: '' };
+  const [values, setValues] = useState(empty);
+  const [errors, setErrors] = useState<ReturnType<typeof validateContact>>({});
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
 
-  // Efecto para establecer el tipo de inmueble por defecto
   useEffect(() => {
-    if (defaultTipoInmueble) {
-      setContactForm(prev => ({
-        ...prev,
-        tipoInmueble: defaultTipoInmueble
-      }));
-    }
+    if (defaultTipoInmueble) setValues((v) => ({ ...v, tipoInmueble: defaultTipoInmueble }));
   }, [defaultTipoInmueble]);
 
-  // Función para mostrar toast
-  const showToast = (type: 'success' | 'error', message: string) => {
-    setToast({ show: true, type, message });
-    setTimeout(() => {
-      setToast({ show: false, type: 'success', message: '' });
-    }, type === 'success' ? 6000 : 4000); // Éxito: 6 segundos, Error: 4 segundos
+  const change = (name: keyof ContactValues, value: string) => {
+    setValues((v) => ({ ...v, [name]: value }));
+    setErrors((e) => ({ ...e, [name]: undefined }));
   };
 
-  // Opciones para el select de inmuebles
-  const tiposInmuebles = [
-    'Venta de propiedad',
-    'Compra de propiedad', 
-    'Alquiler de propiedad',
-    'Busco alquilar',
-    'Tasación de propiedad',
-    'Asesoramiento legal',
-    'Servicios contables',
-    'Administración de propiedad',
-    'Consulta general'
-  ];
-
-  // Manejar cambios en el formulario
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setContactForm(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  // Manejar envío del formulario
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    // Validaciones básicas
-    if (!contactForm.nombre.trim()) {
-      showToast('error', 'Por favor, ingresa tu nombre');
-      return;
-    }
-    if (!contactForm.apellido.trim()) {
-      showToast('error', 'Por favor, ingresa tu apellido');
-      return;
-    }
-    if (!contactForm.celular.trim()) {
-      showToast('error', 'Por favor, ingresa tu teléfono');
-      return;
-    }
-    if (!contactForm.email.trim()) {
-      showToast('error', 'Por favor, ingresa tu email');
-      return;
-    }
-    if (!contactForm.tipoInmueble) {
-      showToast('error', 'Por favor, selecciona el tipo de consulta');
-      return;
-    }
-    if (!contactForm.mensaje.trim()) {
-      showToast('error', 'Por favor, ingresa tu mensaje');
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (status === 'sending') return;
+    const found = validateContact(values);
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) {
+      formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
 
-    // Validación de email
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(contactForm.email)) {
-      showToast('error', 'Por favor, ingresa un email válido');
-      return;
-    }
-
-    // Validación de teléfono (básica)
-    if (contactForm.celular.length < 8) {
-      showToast('error', 'Por favor, ingresa un teléfono válido');
-      return;
-    }
+    setStatus('sending');
     const eventId = createEventId();
-    const eventSourceUrl = window.location.href;
-    const userAgent = navigator.userAgent;
     const { fbp, fbc } = getMetaCookies();
-
-    
-
-    
     const tracking = buildTrackingEnvelope({
       event_id: eventId,
-      event_source_url: eventSourceUrl,
+      event_source_url: window.location.href,
       fbp,
       fbc,
-      user_agent: userAgent,
+      user_agent: navigator.userAgent,
       lead_type: leadType,
     });
 
-    const payload = {
-      nombre: contactForm.nombre,
-      apellido: contactForm.apellido,
-      telefono: contactForm.celular,
-      email: contactForm.email,
-      tipoInmueble: contactForm.tipoInmueble,
-      mensaje: contactForm.mensaje,
-      property_id: propertyId,
-      property_title: propertyTitle,
-      tracking,
-    };
-    
-	    try {
-	      let submitted = false;
-
-	      await request(async () => {
-        const { data: result } = await apiClient.post('/contactos', payload);
-	        submitted = true;
-	        return result;
-	      });
-	      
-	      if (submitted) {
-        showToast('success', '¡Gracias por tu consulta! Nos pondremos en contacto contigo pronto.');
-        const leadParams: Record<string, unknown> = {
-          content_name: contactForm.tipoInmueble,
-          content_category: 'Contacto',
-          content_type: 'lead',
-          lead_type: leadType
-        };
-        if (propertyId) {
-          leadParams.content_ids = [propertyId];
-        }
-        trackEvent('Lead', leadParams, { eventID: eventId });
-        trackGenerateLead({
-          lead_type: leadType,
-          property_id: propertyId,
-          property_title: propertyTitle,
-        });
-        setContactForm({
-          nombre: '',
-          apellido: '',
-          celular: '',
-          email: '',
-          tipoInmueble: defaultTipoInmueble || '', // Mantener valor por defecto si existe
-          mensaje: ''
-        });
-      } else {
-        showToast('error', `Error al enviar: ${error}`);
-      }
-    } catch (err) {
-      showToast('error', `Error al enviar: ${err instanceof Error ? err.message : 'Error desconocido'}`);
+    // Un solo intento: el backend limita a 5 envios por hora y un reintento puede duplicar el lead.
+    try {
+      await apiClient.post('/contactos', {
+        nombre: values.nombre,
+        apellido: values.apellido,
+        telefono: values.celular,
+        email: values.email,
+        tipoInmueble: values.tipoInmueble,
+        mensaje: values.mensaje,
+        property_id: propertyId,
+        property_title: propertyTitle,
+        tracking,
+      });
+    } catch {
+      setStatus('failed');
+      return;
     }
+
+    setStatus('sent');
+    const leadParams: Record<string, unknown> = {
+      content_name: values.tipoInmueble,
+      content_category: 'Contacto',
+      content_type: 'lead',
+      lead_type: leadType,
+    };
+    if (propertyId) leadParams.content_ids = [propertyId];
+    trackEvent('Lead', leadParams, { eventID: eventId });
+    trackGenerateLead({ lead_type: leadType, property_id: propertyId, property_title: propertyTitle });
+    setValues(empty);
   };
 
-  const sectionStyle = backgroundImage ? {
-    backgroundImage: `linear-gradient(rgba(2, 37, 80, 0.85), rgba(236, 82, 11, 0.15)), url(${backgroundImage})`
-  } : {};
+  const info = 'flex min-h-touch items-center gap-3 font-semibold [overflow-wrap:anywhere]';
 
   return (
-    <section 
-      className={`py-16 sm:py-20 relative bg-cover bg-center bg-no-repeat ${className}`}
-      style={sectionStyle}
-    >
-      {/* Toast Notification Mejorado */}
-      {toast.show && (
-        <div className={`fixed top-20 right-4 sm:top-24 sm:right-6 z-[9999] p-4 sm:p-6 rounded-xl shadow-2xl max-w-sm sm:max-w-md transform transition-all duration-500 ${
-          toast.type === 'success' 
-            ? 'bg-gradient-to-r from-green-500 to-green-600 text-white' 
-            : 'bg-gradient-to-r from-red-500 to-red-600 text-white'
-        } animate-slide-in-right border-l-4 ${
-          toast.type === 'success' ? 'border-green-300' : 'border-red-300'
-        }`}>
-          <div className="flex items-start justify-between">
-            <div className="flex items-start">
-              <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center mr-3 ${
-                toast.type === 'success' ? 'bg-green-400' : 'bg-red-400'
-              }`}>
-                {toast.type === 'success' ? (
-                  <CheckCircle className="h-5 w-5 text-white" />
-                ) : (
-                  <svg className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                )}
-              </div>
-              <div className="flex-1">
-                <div className={`font-semibold text-sm mb-1 ${
-                  toast.type === 'success' ? 'text-green-50' : 'text-red-50'
-                }`}>
-                  {toast.type === 'success' ? '¡Mensaje Enviado!' : 'Error al Enviar'}
-                </div>
-                <div className="text-sm font-medium text-white/90 leading-relaxed">
-                  {toast.message}
-                </div>
-              </div>
-            </div>
-            <button 
-              onClick={() => setToast({ show: false, type: 'success', message: '' })}
-              className="flex-shrink-0 ml-2 p-1 text-white/70 hover:text-white hover:bg-white/20 rounded-full transition-all duration-200"
-              aria-label="Cerrar notificación"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      )}
-      {/* Modal de éxito/error */}
-      {modal.open && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-xl shadow-2xl p-8 max-w-sm w-full text-center relative">
-            <button className="absolute top-2 right-2 text-gray-400 hover:text-[#ec520b]" onClick={() => setModal({ ...modal, open: false })}>
-              &times;
-            </button>
-            {modal.success ? (
-              <div className="flex flex-col items-center">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mb-4"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>
-                <h3 className="text-xl font-bold text-[#022550] mb-2">Mensaje enviado</h3>
-                <p className="text-gray-700 mb-2">{modal.message}</p>
-                <p className="text-sm text-gray-500">Te responderemos en menos de 24 horas.</p>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mb-4"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
-                <h3 className="text-xl font-bold text-[#ec520b] mb-2">Error</h3>
-                <p className="text-gray-700 mb-2">{modal.message}</p>
-              </div>
-            )}
-            <Button className="mt-6 w-full bg-[#022550] hover:bg-[#ec520b] text-white" onClick={() => setModal({ ...modal, open: false })}>Cerrar</Button>
-          </div>
-        </div>
-      )}
-      {/* Loader mientras se envía */}
-      {loading && (
-        <div className="fixed inset-0 bg-black/30 z-40 flex items-center justify-center">
-          <div className="bg-white/80 rounded-xl shadow-xl p-8 flex flex-col items-center">
-            <div className="animate-spin-slow mb-4">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#022550" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-            </div>
-            <span className="text-lg text-[#022550] font-semibold">Enviando mensaje...</span>
-          </div>
-        </div>
-      )}
-      {backgroundImage && (
-        <div className="absolute inset-0 bg-gradient-to-br from-[#022550]/80 via-[#022550]/60 to-[#ec520b]/40"></div>
-      )}
-      
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Header condicional */}
-        {showHeader && (
-          <div className="text-center mb-12">
-            <Badge variant="outline" className={`mb-4 ${backgroundImage ? 'bg-white/20 text-white border-white/30' : 'text-[#ec520b] border-[#ec520b]/30 bg-[#ec520b]/5'}`}>
-              {badge}
-            </Badge>
-            <h2 className={`text-3xl sm:text-4xl font-bold mb-4 ${backgroundImage ? 'text-white' : 'text-gray-900'}`}>
-              {title}
-            </h2>
-            <p className={`text-lg ${backgroundImage ? 'text-white/90' : 'text-gray-600'}`}>
-              {subtitle}
-            </p>
+    <Section tone="muted" width="medium" className={className}>
+      {showHeader && <Heading eyebrow={badge} title={title} subtitle={subtitle} />}
+      <div className={cn('grid gap-6', showContactInfo && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]')}>
+        {showContactInfo && (
+          <div className="order-2 rounded-card bg-brand-navy p-6 text-white lg:order-1">
+            <h3 className="mb-3 font-poppins text-h3 font-semibold">Información de contacto</h3>
+            <a href={telHref(contacto.phone)} className={info}>
+              <Phone className="h-5 w-5 shrink-0 text-brand-orange-300" aria-hidden="true" />{contacto.phone}
+            </a>
+            <a href={`mailto:${contacto.email}`} className={cn(info, 'text-sm')}>
+              <Mail className="h-5 w-5 shrink-0 text-brand-orange-300" aria-hidden="true" />{contacto.email}
+            </a>
+            <WhatsAppButton location="contact_form_info" className="mt-4 w-full">WhatsApp</WhatsAppButton>
           </div>
         )}
 
-        <div className={`grid grid-cols-1 ${showContactInfo ? 'lg:grid-cols-3' : ''} gap-8`}>
-          {/* Información de contacto */}
-{showContactInfo && (
-  <div className="lg:col-span-1 min-w-[280px]">
-    <Card className="bg-white/95 backdrop-blur-md border border-white/20 shadow-2xl">
-      <CardContent className="p-6">
-        <h3 className="text-xl font-semibold text-gray-900 mb-6">
-          Información de Contacto
-        </h3>
-        <div className="space-y-4">
-          {/* Teléfono */}
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-[#ec520b] rounded-full flex items-center justify-center flex-shrink-0">
-              <Phone className="h-5 w-5 text-white" />
+        <div className="order-1 rounded-card bg-white p-5 text-left text-ink shadow-card sm:p-8 lg:order-2">
+          {status === 'sent' ? (
+            <div role="status" className="flex flex-col items-center py-10 text-center">
+              <CheckCircle2 className="h-14 w-14 text-whatsapp" aria-hidden="true" />
+              <p className="mt-4 font-poppins text-h3 font-semibold text-brand-navy">¡Gracias por tu consulta!</p>
+              <p className="mt-2 text-ink-muted">Te respondemos en menos de 24 horas.</p>
+              <button type="button" onClick={() => setStatus('idle')} className="mt-6 min-h-touch font-semibold text-brand-navy underline">
+                Enviar otra consulta
+              </button>
             </div>
-            <div className="min-w-0">
-              <div className="font-medium text-[#022550]">Teléfono</div>
-              <div className="text-[#ec520b] font-semibold">{contacto.phone}</div>
-            </div>
-          </div>
-          {/* Email */}
-          <div className="flex items-center space-x-3">
-            <div className="w-11 h-11 bg-[#022550] rounded-full flex items-center justify-center flex-shrink-0">
-              <Mail className="h-5 w-5 text-white" />
-            </div>
-            <div className="min-w-0">
-              <div className="font-medium text-[#022550]">Email</div>
-              {/* Solo un email mas largo de lo habitual se corta, para no salirse de la tarjeta. */}
-              <div className={`text-[#ec520b] font-semibold ${contacto.email.length > 28 ? '[overflow-wrap:anywhere]' : 'break-normal'}`}>{contacto.email}</div>
-            </div>
-          </div>
-          {/* WhatsApp */}
-          <div className="pt-4 border-t border-gray-200">
-            <a 
-              href={waHref(contacto.whatsapp, WA_GENERAL)}
-              target="_blank" 
-              rel="noopener noreferrer"
-              onClick={() => trackClickWhatsApp({ location: 'contact_form_info' })}
-              className="inline-flex items-center justify-center w-full px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors duration-300 font-semibold"
-            >
-              <MessageCircle className="h-4 w-4 mr-2" />
-              WhatsApp
-            </a>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  </div>
-)}
-
-          {/* Formulario */}
-          <div className={showContactInfo ? 'lg:col-span-2' : ''}>
-            <Card className="bg-white/95 backdrop-blur-md border border-white/20 shadow-2xl">
-              <CardContent className="p-6">
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  
-                  {/* Fila: Nombre y Apellido */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label htmlFor="nombre" className="text-sm font-medium text-gray-700 flex items-center">
-                        <User className="h-4 w-4 mr-2 text-[#ec520b]" />
-                        Tu Nombre
-                      </label>
-                      <input
-                        type="text"
-                        id="nombre"
-                        name="nombre"
-                        required
-                        value={contactForm.nombre}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#ec520b] focus:border-transparent transition-colors bg-white/80 backdrop-blur-sm"
-                        placeholder="Ingresa tu nombre"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="apellido" className="text-sm font-medium text-gray-700 flex items-center">
-                        <User className="h-4 w-4 mr-2 text-[#ec520b]" />
-                        Tu Apellido
-                      </label>
-                      <input
-                        type="text"
-                        id="apellido"
-                        name="apellido"
-                        required
-                        value={contactForm.apellido}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#ec520b] focus:border-transparent transition-colors bg-white/80 backdrop-blur-sm"
-                        placeholder="Ingresa tu apellido"
-                      />
-                    </div>
+          ) : (
+            <form ref={formRef} onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
+              {FIELDS.map((field) => {
+                const fieldId = `${id}-${field.name}`;
+                const error = errors[field.name];
+                const props = {
+                  id: fieldId,
+                  name: field.name,
+                  required: true,
+                  value: values[field.name],
+                  autoComplete: field.autoComplete,
+                  'aria-invalid': Boolean(error),
+                  'aria-describedby': error ? `${fieldId}-error` : undefined,
+                  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+                    change(field.name, e.target.value),
+                  className: cn(CONTROL_CLASS, error && 'border-red-700', field.type === 'textarea' && 'h-auto py-3'),
+                };
+                return (
+                  <div key={field.name} className={cn('min-w-0', field.wide && 'sm:col-span-2')}>
+                    <label htmlFor={fieldId} className="mb-1.5 block text-sm font-semibold text-brand-navy">{field.label}</label>
+                    {field.type === 'select' ? (
+                      <select {...props}>
+                        <option value="">Elegí el tipo de consulta</option>
+                        {CONSULTAS.map((c) => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    ) : field.type === 'textarea' ? (
+                      <textarea {...props} rows={4} />
+                    ) : (
+                      <input {...props} type={field.type} />
+                    )}
+                    {error && <p id={`${fieldId}-error`} className="mt-1 text-sm font-semibold text-red-700">{error}</p>}
                   </div>
-
-                  {/* Fila: Celular y Email */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label htmlFor="celular" className="text-sm font-medium text-gray-700 flex items-center">
-                        <Phone className="h-4 w-4 mr-2 text-[#ec520b]" />
-                        Tu Celular
-                      </label>
-                      <input
-                        type="tel"
-                        id="celular"
-                        name="celular"
-                        required
-                        value={contactForm.celular}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#ec520b] focus:border-transparent transition-colors bg-white/80 backdrop-blur-sm"
-                        placeholder="+54 351 123-4567"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="email" className="text-sm font-medium text-gray-700 flex items-center">
-                        <Mail className="h-4 w-4 mr-2 text-[#ec520b]" />
-                        Email
-                      </label>
-                      <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        required
-                        value={contactForm.email}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#ec520b] focus:border-transparent transition-colors bg-white/80 backdrop-blur-sm"
-                        placeholder="tu@email.com"
-                      />
-                    </div>
+                );
+              })}
+              <div className="sm:col-span-2">
+                {status === 'failed' && (
+                  <div role="alert" className="mb-4 rounded-control border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                    No pudimos enviar tu consulta. Probá de nuevo en unos minutos o escribinos por WhatsApp.
                   </div>
-
-                  {/* Select: Información sobre inmuebles */}
-                  <div className="space-y-2">
-                    <label htmlFor="tipoInmueble" className="text-sm font-medium text-gray-700 flex items-center">
-                      <Building className="h-4 w-4 mr-2 text-[#ec520b]" />
-                      En que te podemos asesorar?
-                    </label>
-                    <select
-                      id="tipoInmueble"
-                      name="tipoInmueble"
-                      required
-                      value={contactForm.tipoInmueble}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#ec520b] focus:border-transparent transition-colors bg-white/80 backdrop-blur-sm"
-                    >
-                      <option value="">Selecciona el tipo de consulta</option>
-                      {tiposInmuebles.map((tipo, index) => (
-                        <option key={index} value={tipo}>
-                          {tipo}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Campo de texto */}
-                  <div className="space-y-2">
-                    <label htmlFor="mensaje" className="text-sm font-medium text-gray-700 flex items-center">
-                      <MessageCircle className="h-4 w-4 mr-2 text-[#ec520b]" />
-                      Cuéntanos más detalles
-                    </label>
-                    <textarea
-                      id="mensaje"
-                      name="mensaje"
-                      rows={4}
-                      required
-                      value={contactForm.mensaje}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#ec520b] focus:border-transparent transition-colors bg-white/80 backdrop-blur-sm resize-none"
-                      placeholder="Describe tu consulta, ubicación preferida, presupuesto, características deseadas, etc."
-                    ></textarea>
-                  </div>
-
-
-
-
-
-                  {/* Botón de envío */}
-                  <div className="text-center pt-4">
-                    <Button 
-                      type="submit"
-                      size="lg"
-                      disabled={loading}
-                      className="w-full sm:w-auto px-8 py-3 bg-[#ec520b] hover:bg-[#022550] text-white font-semibold text-lg shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {loading ? 'Enviando...' : 'Enviar Consulta'}
-                      <ArrowRight className="ml-2 h-5 w-5" />
-                    </Button>
-                    
-                    <p className="text-sm text-gray-500 mt-4">
-                      <CheckCircle className="inline h-4 w-4 mr-1 text-green-500" />
-                      Te responderemos en menos de 24 horas
-                    </p>
-                  </div>
-
-                </form>
-              </CardContent>
-            </Card>
-          </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={status === 'sending'}
+                  className="h-12 w-full rounded-control bg-brand-orange-600 font-semibold text-white transition-colors hover:bg-brand-orange-700 disabled:opacity-60"
+                >
+                  {status === 'sending' ? 'Enviando…' : 'Enviar consulta'}
+                </button>
+                <p className="mt-3 text-center text-sm text-ink-muted">Te respondemos en menos de 24 horas.</p>
+              </div>
+            </form>
+          )}
         </div>
       </div>
-    </section>
+    </Section>
   );
 };
 
 export default ContactForm;
-
-
-

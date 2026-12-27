@@ -18,6 +18,10 @@ export type SiteContent = {
   'home.nosotros': { title: string; text: string; image: string };
   'home.testimonios': { items: Testimonial[] };
   'home.faq': { items: FaqItem[] };
+  // Bloques del inicio que el backend todavia no publica: se usa el respaldo.
+  'home.titulos': { servicios: string; serviciosSubtitle: string; testimonios: string; faq: string };
+  'home.porque': { items: { title: string; text: string }[] };
+  'home.cta': { title: string; text: string; buttonText: string; image: string };
   contacto: {
     phone: string;
     whatsapp: string;

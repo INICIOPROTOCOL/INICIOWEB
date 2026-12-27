@@ -34,6 +34,25 @@ export const DEFAULT_CONTENT: SiteContent = {
   },
   'home.testimonios': { items: [] },
   'home.faq': { items: [] },
+  'home.titulos': {
+    servicios: 'Soluciones inmobiliarias integrales',
+    serviciosSubtitle: 'Todas tus necesidades inmobiliarias, legales y contables en un solo lugar.',
+    testimonios: 'Lo que dicen nuestros clientes',
+    faq: 'Preguntas frecuentes',
+  },
+  'home.porque': {
+    items: [
+      { title: 'Transparencia', text: 'Comunicación clara en todo el proceso, para que decidas con tranquilidad.' },
+      { title: 'Compromiso', text: 'Cada operación con la seriedad y dedicación que se merece.' },
+      { title: 'Respaldo profesional', text: 'Equipo legal y contable propio para resolver todas tus inquietudes.' },
+    ],
+  },
+  'home.cta': {
+    title: '¿Querés vender o alquilar tu propiedad?',
+    text: 'Pedí una tasación profesional y te acompañamos en todo el proceso.',
+    buttonText: 'Solicitar tasación',
+    image: '',
+  },
   contacto: {
     phone: '+54 351-5155669',
     whatsapp: '5493515155669',

@@ -9,7 +9,7 @@ const SiteBanner = ({ preview = false }: { preview?: boolean }) => {
   if (preview ? !banner.text : !isBannerVisible(banner)) return null;
 
   const className =
-    'block w-full bg-[#ec520b] text-white text-center text-sm font-semibold px-4 py-3 break-words [overflow-wrap:anywhere]';
+    'block w-full bg-brand-orange-600 text-white text-center text-sm font-semibold px-4 py-3 break-words [overflow-wrap:anywhere]';
   if (!banner.link || !isSafeLink(banner.link)) return <div className={className}>{banner.text}</div>;
   return banner.link.startsWith('/') ? (
     <Link to={banner.link} className={`${className} underline`}>{banner.text}</Link>

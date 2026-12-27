@@ -260,3 +260,13 @@
     color: #1f2937;
   }
 }
+/* Foco visible para teclado. !important porque varios componentes usan focus:outline-none. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #ec520b !important;
+  outline-offset: 2px !important;
+}

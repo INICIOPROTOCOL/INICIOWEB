@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapPin } from 'lucide-react';
+import { APPROXIMATE_RADIUS_M, approximateCoordinates } from '@/lib/location';
 
 // 🔧 Fix para el icono por defecto de Leaflet (bug conocido con Vite)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -30,6 +31,7 @@ interface PropertyMapProps {
   zoom?: number;
   height?: string;
   className?: string;
+  approximate?: boolean;
 }
 
 const PropertyMap: React.FC<PropertyMapProps> = ({
@@ -39,7 +41,8 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
   address,
   zoom = 16,
   height = '400px',
-  className = ''
+  className = '',
+  approximate = false
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -57,8 +60,8 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
     try {
       // Crear el mapa
       const map = L.map(mapContainerRef.current, {
-        center: [latitude, longitude],
-        zoom: zoom,
+        center: approximate ? approximateCoordinates(latitude, longitude) : [latitude, longitude],
+        zoom: approximate ? Math.min(zoom, 14) : zoom,
         scrollWheelZoom: false, // Deshabilitado para evitar zoom sensible con scroll
         zoomControl: false,
         attributionControl: true
@@ -70,21 +73,31 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
         maxZoom: 19
       }).addTo(map);
 
-      // Agregar marcador con popup
-      const marker = L.marker([latitude, longitude], { icon: customIcon }).addTo(map);
-      
-      marker.bindPopup(`
-        <div style="font-family: 'Montserrat', sans-serif; min-width: 200px;">
-          <h3 style="color: #022550; font-weight: 600; margin: 0 0 8px 0; font-size: 14px;">${title}</h3>
-          <p style="color: #666; margin: 0; font-size: 12px; display: flex; align-items: start; gap: 4px;">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ec520b" stroke-width="2">
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-              <circle cx="12" cy="10" r="3"></circle>
-            </svg>
-            ${address}
-          </p>
-        </div>
-      `);
+      if (approximate) {
+        // Solo el área: sin pin ni popup que señalen un punto.
+        L.circle(approximateCoordinates(latitude, longitude), {
+          radius: APPROXIMATE_RADIUS_M,
+          color: '#ec520b',
+          fillOpacity: 0.15,
+          interactive: false,
+        }).addTo(map);
+      } else {
+        // Agregar marcador con popup
+        const marker = L.marker([latitude, longitude], { icon: customIcon }).addTo(map);
+
+        marker.bindPopup(`
+          <div style="font-family: 'Montserrat', sans-serif; min-width: 200px;">
+            <h3 style="color: #022550; font-weight: 600; margin: 0 0 8px 0; font-size: 14px;">${title}</h3>
+            <p style="color: #666; margin: 0; font-size: 12px; display: flex; align-items: start; gap: 4px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ec520b" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              ${address}
+            </p>
+          </div>
+        `);
+      }
 
       // Control de zoom en esquina inferior derecha (evita solaparse con el label)
       L.control.zoom({ position: 'bottomright' }).addTo(map);
@@ -102,7 +115,7 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
         mapRef.current = null;
       }
     };
-  }, [isMounted, latitude, longitude, title, address, zoom]);
+  }, [isMounted, latitude, longitude, title, address, zoom, approximate]);
 
   // Loading state mientras se monta el componente
   if (!isMounted) {
@@ -126,7 +139,7 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
       {/* Badge de ubicación */}
       <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-sm text-[#022550] px-3 py-2 rounded-lg shadow-lg z-[1000] flex items-center gap-2">
         <MapPin className="h-4 w-4 text-[#ec520b]" />
-        <span className="text-sm font-semibold">Ubicación exacta</span>
+        <span className="text-sm font-semibold">{approximate ? 'Ubicación aproximada' : 'Ubicación exacta'}</span>
       </div>
 
       {/* Instrucciones de zoom */}

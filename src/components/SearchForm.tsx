@@ -185,12 +185,13 @@ const SearchForm: React.FC<SearchFormProps> = ({ onSearch, className = '' }) => 
                 Operación
               </span>
             </label>
-            <div className="flex justify-center space-x-4">
+            <div role="group" aria-label="Operación" className="flex justify-center space-x-4">
               {tiposOperacion.length > 0 ? (
                 tiposOperacion.map(op => (
                   <Button
                     key={op.id}
                     variant={operationType === op.id.toString() ? 'default' : 'outline'}
+                    aria-pressed={operationType === op.id.toString()}
                     onClick={() => setOperationType(op.id.toString())}
                     className={`${
                       operationType === op.id.toString()
@@ -206,6 +207,7 @@ const SearchForm: React.FC<SearchFormProps> = ({ onSearch, className = '' }) => 
                 <>
                   <Button
                     variant={operationType === '4' ? 'default' : 'outline'}
+                    aria-pressed={operationType === '4'}
                     onClick={() => setOperationType('4')}
                     className={`${operationType === '4' 
                       ? 'bg-[#ec520b] hover:bg-[#022550] text-white' 
@@ -216,6 +218,7 @@ const SearchForm: React.FC<SearchFormProps> = ({ onSearch, className = '' }) => 
                   </Button>
                   <Button
                     variant={operationType === '2' ? 'default' : 'outline'}
+                    aria-pressed={operationType === '2'}
                     onClick={() => setOperationType('2')}
                     className={`${operationType === '2' 
                       ? 'bg-[#ec520b] hover:bg-[#022550] text-white' 
@@ -243,7 +246,7 @@ const SearchForm: React.FC<SearchFormProps> = ({ onSearch, className = '' }) => 
                 onValueChange={setSelectedTipoPropiedad}
                 disabled={loadingTipos}
               >
-                  <SelectTrigger className="w-full h-10 min-w-[250px] bg-white/80 border-gray-200 hover:border-[#ec520b]/50 focus:ring-2 focus:ring-[#ec520b]/20">
+                  <SelectTrigger aria-label="Tipo de propiedad" className="w-full h-10 min-w-[250px] bg-white/80 border-gray-200 hover:border-[#ec520b]/50 focus:ring-2 focus:ring-[#ec520b]/20">
         <SelectValue placeholder={loadingTipos ? "Cargando..." : "Seleccionar tipo"} />
       </SelectTrigger>
                 <SelectContent className="bg-white">
@@ -279,6 +282,7 @@ const SearchForm: React.FC<SearchFormProps> = ({ onSearch, className = '' }) => 
                 <div className="relative">
                   <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 h-4 w-4 z-10" />
                   <Input
+                    aria-label="Ubicación"
                     value={ubicacionInput}
                     onChange={(e) => {
                       setUbicacionInput(e.target.value);

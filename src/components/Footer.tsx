@@ -5,8 +5,10 @@ import { useState } from 'react';
 import { useApiRequest } from '@/hooks/useApiRequest';
 import { isAxiosError } from 'axios';
 import { apiClient } from '@/lib/apiClient';
+import { useSiteContent } from '@/hooks/useSiteContent';
 
 const Footer = () => {
+  const contacto = useSiteContent('contacto');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState<{ show: boolean; type: 'success' | 'error'; message: string }>({ show: false, type: 'success', message: '' });
@@ -177,36 +179,24 @@ const Footer = () => {
               Tu inmobiliaria de confianza.
             </p>
             <div className="flex space-x-3">
-              <Button 
-                size="icon" 
-                variant="ghost" 
-                className="hover:bg-white/10 text-white hover:text-white transition-colors duration-300"
-                asChild
-              >
-                <a 
-                  href="https://www.facebook.com/inicio.neg.inmob/" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  aria-label="Síguenos en Facebook"
-                >
-                  <Facebook className="h-5 w-5" />
-                </a>
-              </Button>
-              <Button 
-                size="icon" 
-                variant="ghost" 
-                className="hover:bg-white/10 text-white hover:text-white transition-colors duration-300"
-                asChild
-              >
-                <a 
-                  href="https://www.instagram.com/inicio.inmobiliaria/" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  aria-label="Síguenos en Instagram"
-                >
-                  <Instagram className="h-5 w-5" />
-                </a>
-              </Button>
+              {[
+                { href: contacto.facebook, Icon: Facebook, label: 'Síguenos en Facebook' },
+                { href: contacto.instagram, Icon: Instagram, label: 'Síguenos en Instagram' },
+              ]
+                .filter(({ href }) => href.startsWith('https://'))
+                .map(({ href, Icon, label }) => (
+                  <Button
+                    key={label}
+                    size="icon"
+                    variant="ghost"
+                    className="hover:bg-white/10 text-white hover:text-white transition-colors duration-300"
+                    asChild
+                  >
+                    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
+                      <Icon className="h-5 w-5" />
+                    </a>
+                  </Button>
+                ))}
             </div>
           </div>
 
@@ -275,15 +265,15 @@ const Footer = () => {
             <div className="space-y-3">
               <div className="flex items-center space-x-3">
                 <Phone className="h-4 w-4 text-[#ec520b]" />
-                <span className="text-sm text-white/80">+54 351-5155669</span>
+                <span className="text-sm text-white/80">{contacto.phone}</span>
               </div>
               <div className="flex items-center space-x-3">
                 <Mail className="h-4 w-4 text-[#ec520b]" />
-                <span className="text-sm text-white/80">inicio.inmob@gmail.com</span>
+                <span className="text-sm text-white/80">{contacto.email}</span>
               </div>
               <div className="flex items-center space-x-3">
                 <MapPin className="h-4 w-4 text-[#ec520b]" />
-                <span className="text-sm text-white/80">Mendiolaza, Córdoba, Argentina</span>
+                <span className="text-sm text-white/80">{contacto.address}</span>
               </div>
             </div>
           </div>

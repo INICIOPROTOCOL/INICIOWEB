@@ -14,6 +14,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { MessageCircle, Home, ChevronUp, Filter, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useSiteContent } from '@/hooks/useSiteContent';
+import { waHref } from '@/lib/contact';
 import heroImage from '@/assets/hero-bg.jpg';
 import { apiClient } from '@/lib/apiClient';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -77,6 +79,7 @@ interface Propiedad {
 
 
 const Properties = () => {
+  const { whatsapp } = useSiteContent('contacto');
   useScrollToTop(); // Hook para scroll automático al inicio al cambiar de página
   const location = useLocation();
   const navigate = useNavigate();
@@ -582,7 +585,7 @@ const Properties = () => {
                   className="bg-[#022550] hover:bg-[#ec520b] transform hover:scale-105 transition-all duration-300 border-0"
                 >
                   <a 
-                    href="https://wa.me/5493515155669?text=Hola,%20no%20encontré%20la%20propiedad%20que%20busco,%20¿pueden%20ayudarme?"
+                    href={waHref(whatsapp, 'Hola, no encontré la propiedad que busco, ¿pueden ayudarme?')}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => trackClickWhatsApp({ location: 'properties_empty_state' })}
@@ -628,7 +631,7 @@ const Properties = () => {
         
         {/* Botón WhatsApp */}
         <a
-          href="https://wa.me/5493515155669?text=Hola,%20quiero%20información%20sobre%20las%20propiedades%20disponibles"
+          href={waHref(whatsapp, 'Hola, quiero información sobre las propiedades disponibles')}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackClickWhatsApp({ location: 'properties_floating' })}

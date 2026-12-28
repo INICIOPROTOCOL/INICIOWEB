@@ -1,24 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Raleway:wght@300;400;500;600;700&family=Montserrat:wght@300;400;500;600;700&display=swap');
-
-/* Leaflet CSS */
-@import 'leaflet/dist/leaflet.css';
+/* Fuentes propias (latin): sin pedidos a Google y con metricas de respaldo para evitar saltos. */
+@font-face { font-family: 'Montserrat'; font-weight: 400 700; font-style: normal; font-display: swap; src: url('/fonts/montserrat-400-700.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 600; font-style: normal; font-display: swap; src: url('/fonts/poppins-600.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/poppins-700.woff2') format('woff2'); }
+@font-face { font-family: 'Montserrat-fallback'; src: local('Arial'); size-adjust: 112%; ascent-override: 86%; descent-override: 22%; line-gap-override: 0%; }
+@font-face { font-family: 'Poppins-fallback'; src: local('Arial'); size-adjust: 112.5%; ascent-override: 93%; descent-override: 31%; line-gap-override: 9%; }
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* Inmobiliaria Design System - Professional Real Estate Theme */
-
-/* Definir las fuentes globalmente */
-.font-poppins {
-  font-family: 'Poppins', sans-serif;
-}
-.font-raleway {
-  font-family: 'Raleway', sans-serif;
-}
-.font-montserrat {
-  font-family: 'Montserrat', sans-serif;
-}
 
 @layer base {
   :root {
@@ -259,4 +250,17 @@
     font-weight: 500;
     color: #1f2937;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+/* Foco visible para teclado. !important porque varios componentes usan focus:outline-none. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #ec520b !important;
+  outline-offset: 2px !important;
 }

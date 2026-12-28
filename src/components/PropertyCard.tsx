@@ -5,6 +5,8 @@ import { Link } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
 import { capitalizeAndFixAccent } from '@/utils/capitalize';
 import { trackClickWhatsApp } from '@/utils/googleAnalytics';
+import ResponsiveImage from '@/components/ResponsiveImage';
+import { getPublicLocation } from '@/lib/location';
 
 interface PropertyCardProps {
   property: {
@@ -24,6 +26,7 @@ interface PropertyCardProps {
     banos?: string | number;
     garages?: string | number;
     direccion: string;
+    direccionAproximada?: boolean;
     ubicacion_id?: number;
     tipos_propiedad?: { nombre: string };
     ubicaciones?: { 
@@ -76,9 +79,9 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, onContact }) => {
       return partes.join(' - ');
     }
     
-    // Fallback a dirección si no hay ubicaciones
+    // Fallback a dirección si no hay ubicaciones (nunca la calle si es aproximada)
     if (property.direccion && property.direccion !== 'No especificado') {
-      return property.direccion;
+      return getPublicLocation(property);
     }
     
     return 'Consultar ubicación';
@@ -86,6 +89,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, onContact }) => {
 
   // Título
   const titulo = property.titulo;
+  const detailPath = `/propiedad/${property.slug || property.id}`;
 
   // Precio usando colores corporativos
   const formatPrice = (precio: number, moneda: string) =>
@@ -161,13 +165,14 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, onContact }) => {
   return (
     <Card className="group bg-white rounded-xl shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden border border-gray-200 h-full flex flex-col">
       {/* Imagen principal */}
-      <div
-        className="relative cursor-pointer"
-        onClick={() => window.open(`/propiedad/${property.slug || property.id}`, '_blank')}
-      >
-        <img
+      {/* Enlace duplicado del título: fuera del orden de tabulación */}
+      <a href={detailPath} target="_blank" rel="noopener noreferrer" tabIndex={-1} className="relative block">
+        <ResponsiveImage
           src={imageSrc}
           alt={titulo}
+          width={400}
+          height={192}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           className="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
         />
@@ -192,23 +197,19 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, onContact }) => {
             ⭐ Destacada
           </span>
         )}
-      </div>
+      </a>
 
       <CardContent className="p-4 flex flex-col flex-1">
         {/* Precio, protagonista */}
-        <div
-          className="text-xl font-bold text-[#022550] cursor-pointer"
-          onClick={() => window.open(`/propiedad/${property.slug || property.id}`, '_blank')}
-        >
+        <a href={detailPath} target="_blank" rel="noopener noreferrer" tabIndex={-1} className="text-xl font-bold text-[#022550]">
           {precio}
-        </div>
+        </a>
 
         {/* Título */}
-        <h3
-          className="font-medium text-base text-gray-800 line-clamp-1 mt-0.5 cursor-pointer hover:text-[#ec520b] transition-colors"
-          onClick={() => window.open(`/propiedad/${property.slug || property.id}`, '_blank')}
-        >
-          {titulo}
+        <h3 className="font-medium text-base text-gray-800 mt-0.5">
+          <a href={detailPath} target="_blank" rel="noopener noreferrer" className="block truncate hover:text-[#ec520b] transition-colors">
+            {titulo}
+          </a>
         </h3>
 
         {/* Ubicación */}

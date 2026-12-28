@@ -57,3 +57,11 @@ Solo Auth y Storage: `src/lib/uploadImage.ts` sube imágenes al bucket `propieda
 ## Regla para marketing/Drive
 
 El frontend no debe invocar webhooks Make/Zapier ni APIs de Drive. Debe consumir estado y acciones expuestas por el backend. El contrato exacto debe definirse antes de implementar.
+
+## Contenido institucional
+
+`useSiteContent(key)` (`src/hooks/useSiteContent.ts`) lee `GET /contenido` con
+react-query y siempre devuelve contenido utilizable: el de `src/content/defaults.ts`
+mientras carga o si la API falla. Se edita en `/admin/contenido`; el formulario
+sale de `src/content/sections.ts`, con los mismos limites que valida el backend.
+Al agregar un campo: esquema y seed en el backend, y aca `types`, `defaults` y `sections`.

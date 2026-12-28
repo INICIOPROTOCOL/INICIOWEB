@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { MAX_PROPERTY_IMAGES, uploadImageToSupabase, validateImageFile } from '@/lib/uploadImage';
 import { capitalizeAndFixAccent } from '@/utils/capitalize';
+import SyncBadge from '@/components/admin/SyncBadge';
+import { useSyncStatus } from '@/hooks/useSyncStatus';
 
 interface TipoOperacion {
   id: number;
@@ -114,6 +116,7 @@ interface PropiedadForm {
 const Propiedades: React.FC = () => {
   // Hook de autenticación debe ir aquí
   const { user: authUser } = useAuth();
+  const { data: syncStatus } = useSyncStatus();
   const [propiedades, setPropiedades] = useState<Propiedad[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
@@ -751,9 +754,9 @@ const Propiedades: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-[#022550]">Gestión de Propiedades</h1>
+          <h1 className="text-2xl md:text-3xl font-bold text-[#022550]">Gestión de Propiedades</h1>
           <p className="text-gray-600 mt-1">Administra todas las propiedades del sistema</p>
         </div>
         <Button
@@ -1297,7 +1300,7 @@ const Propiedades: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => removeImagenExistente(index)}
-                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity"
+                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -1340,7 +1343,7 @@ const Propiedades: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => removeImagen(index)}
-                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity"
+                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -1498,12 +1501,12 @@ const Propiedades: React.FC = () => {
                     </div>
                   )}
 
-                  {/* Badge de origen Tokko */}
-                  {propiedad.tokko_id && (
-                    <div className="absolute top-2 right-2 bg-blue-500 text-white px-2 py-1 rounded text-xs font-semibold">
-                      Tokko
-                    </div>
-                  )}
+                  {/* Badge de origen */}
+                  <div className={`absolute top-2 right-2 text-white px-2 py-1 rounded text-xs font-semibold ${
+                    propiedad.origen === 'manual' ? 'bg-gray-700' : 'bg-blue-500'
+                  }`}>
+                    {propiedad.origen === 'manual' ? 'Manual' : 'Tokko'}
+                  </div>
                 </div>
 
                 {/* Contenido */}
@@ -1515,14 +1518,14 @@ const Propiedades: React.FC = () => {
                       </h3>
                       <p className="text-sm text-gray-600 truncate">{propiedad.direccion}</p>
                     </div>
-                    <div className="flex gap-1 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity duration-200 ml-2">
+                    <div className="flex gap-1 ml-2">
                       {/* Botón Toggle Destacada (solo para propiedades Tokko) */}
                       {propiedad.tokko_id && (
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleToggleDestacada(propiedad)}
-                          className={`h-8 w-8 p-0 ${
+                          className={`h-11 w-11 p-0 ${
                             propiedad.destacada 
                               ? 'text-yellow-500 hover:bg-yellow-50 hover:text-yellow-600' 
                               : 'text-gray-400 hover:bg-gray-100 hover:text-yellow-500'
@@ -1537,7 +1540,8 @@ const Propiedades: React.FC = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleEdit(propiedad)}
-                        className="h-8 w-8 p-0 text-[#022550] hover:bg-[#022550] hover:text-white"
+                        className="h-11 w-11 p-0 text-[#022550] hover:bg-[#022550] hover:text-white"
+                        aria-label="Editar propiedad"
                       >
                         <Edit2 className="h-4 w-4" />
                       </Button>
@@ -1545,7 +1549,8 @@ const Propiedades: React.FC = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleDelete(propiedad.id)}
-                        className="h-8 w-8 p-0 text-red-500 hover:bg-red-50 hover:text-red-700"
+                        className="h-11 w-11 p-0 text-red-500 hover:bg-red-50 hover:text-red-700"
+                        aria-label="Eliminar propiedad"
                         disabled={loading}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -1577,6 +1582,8 @@ const Propiedades: React.FC = () => {
                       </div>
                     )}
                   </div>
+
+                  <SyncBadge property={propiedad} status={syncStatus} />
 
                   {/* Precio/Operación */}
                   {operacionPrincipal && (

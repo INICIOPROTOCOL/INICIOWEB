@@ -1,356 +1,160 @@
-import { Link } from 'react-router-dom';
-import { Home, Phone, Mail, MapPin, Facebook, Instagram, Upload } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { useState } from 'react';
-import { useApiRequest } from '@/hooks/useApiRequest';
+import { Link } from 'react-router-dom';
+import { Clock, Facebook, Instagram, Mail, MapPin, Phone, Upload } from 'lucide-react';
 import { isAxiosError } from 'axios';
+import Container from '@/components/layout/Container';
+import { SERVICE_LINKS } from '@/content/navigation';
 import { apiClient } from '@/lib/apiClient';
+import { telHref } from '@/lib/contact';
 import { useSiteContent } from '@/hooks/useSiteContent';
 
-const Footer = () => {
-  const contacto = useSiteContent('contacto');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [toast, setToast] = useState<{ show: boolean; type: 'success' | 'error'; message: string }>({ show: false, type: 'success', message: '' });
-  const { loading, error, request } = useApiRequest({ retries: 2, retryDelay: 1500 });
+const MAX_CV = 10 * 1024 * 1024;
 
-  // Función para mostrar toast
-  const showToast = (type: 'success' | 'error', message: string) => {
-    setToast({ show: true, type, message });
-    setTimeout(() => {
-      setToast({ show: false, type: 'success', message: '' });
-    }, 4000);
+const readBase64 = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = () => reject(new Error('No pudimos leer el archivo.'));
+    reader.readAsDataURL(file);
+  });
+
+const CvUpload = () => {
+  const [file, setFile] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
+
+  const select = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = e.target.files?.[0];
+    e.target.value = '';
+    if (!next) return;
+    if (!/\.(pdf|docx?)$/i.test(next.name)) return setStatus({ ok: false, message: 'Elegí un archivo PDF o Word.' });
+    if (next.size > MAX_CV) return setStatus({ ok: false, message: 'El archivo supera los 10 MB.' });
+    setStatus(null);
+    setFile(next);
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const allowedTypes = [
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      ];
-      
-      const allowedExtensions = ['.pdf', '.doc', '.docx'];
-      const fileExtension = file.name.toLowerCase().slice(file.name.lastIndexOf('.'));
-      
-      if (allowedTypes.includes(file.type) || allowedExtensions.includes(fileExtension)) {
-        // Validar tamaño (máximo 10MB)
-        const maxSize = 10 * 1024 * 1024; // 10MB
-        if (file.size > maxSize) {
-          showToast('error', `El archivo es demasiado grande (${(file.size / 1024 / 1024).toFixed(2)} MB). Por favor selecciona un archivo menor a 10MB.`);
-          e.target.value = '';
-          return;
-        }
-        
-        setSelectedFile(file);
-        showToast('success', `Archivo "${file.name}" seleccionado correctamente (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
-      } else {
-        showToast('error', `Tipo de archivo no válido: ${file.type || 'desconocido'}. Por favor selecciona un archivo PDF o Word (.doc, .docx)`);
-        e.target.value = '';
-      }
-    }
-  };
-
-  const handleSubmitCV = async () => {
-    if (!selectedFile) {
-      showToast('error', 'Por favor selecciona tu CV antes de enviar');
-      return;
-    }
-
-    // Validar tamaño del archivo (máximo 10MB)
-    const maxSize = 10 * 1024 * 1024; // 10MB en bytes
-    if (selectedFile.size > maxSize) {
-      showToast('error', 'El archivo es demasiado grande. Por favor selecciona un archivo menor a 10MB.');
-      return;
-    }
-
-    setUploading(true);
-    
+  const send = async () => {
+    if (!file) return;
+    setSending(true);
+    setStatus(null);
     try {
-      // Convertir el archivo a base64
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const base64 = (reader.result as string).split(',')[1];
-          
-          const payload = {
-            pdfBase64: base64,
-            nombreArchivo: selectedFile.name,
-            tipoArchivo: selectedFile.type,
-            tamañoArchivo: selectedFile.size
-          };
-          
-          await apiClient.post('/contactos/send-cv', payload);
-          
-          showToast('success', `CV enviado correctamente! Tu CV "${selectedFile.name}" ha sido enviado a nuestro equipo.`);
-          setSelectedFile(null);
-          const fileInput = document.getElementById('cv-upload') as HTMLInputElement;
-          if (fileInput) fileInput.value = '';
-          
-        } catch (err) {
-          console.error('Error en el proceso de envío:', err);
-          let errorMessage = err instanceof Error ? err.message : 'Error desconocido al enviar el CV';
-          if (isAxiosError(err) && err.response) {
-            const data = err.response.data as { message?: string; error?: string } | undefined;
-            errorMessage = data?.message || data?.error || `Error ${err.response.status} al enviar el CV`;
-          }
-          showToast('error', errorMessage);
-        } finally {
-          setUploading(false);
-        }
-      };
-      
-      reader.onerror = (error) => {
-        console.error('Error al leer el archivo:', error);
-        showToast('error', 'Error al leer el archivo. Por favor, inténtalo nuevamente.');
-        setUploading(false);
-      };
-      
-      reader.readAsDataURL(selectedFile);
-      
+      await apiClient.post('/contactos/send-cv', {
+        pdfBase64: await readBase64(file),
+        nombreArchivo: file.name,
+        tipoArchivo: file.type,
+        tamañoArchivo: file.size,
+      });
+      setStatus({ ok: true, message: '¡CV enviado! Gracias por postularte.' });
+      setFile(null);
     } catch (err) {
-      console.error('Error general:', err);
-      showToast('error', 'Error al procesar el archivo. Por favor, inténtalo nuevamente.');
-      setUploading(false);
+      const data = isAxiosError(err) ? (err.response?.data as { message?: string } | undefined) : undefined;
+      setStatus({ ok: false, message: data?.message || 'No pudimos enviar el CV. Probá de nuevo más tarde.' });
+    } finally {
+      setSending(false);
     }
   };
 
   return (
-    <>
-      {/* Toast Notification */}
-      {toast.show && (
-        <div className={`fixed top-6 right-6 z-50 p-4 rounded-lg shadow-lg max-w-sm transform transition-all duration-300 ${
-          toast.type === 'success' 
-            ? 'bg-green-500 text-white' 
-            : 'bg-red-500 text-white'
-        }`}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              {toast.type === 'success' ? (
-                <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              ) : (
-                <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              )}
-              <span className="text-sm font-medium">{toast.message}</span>
-            </div>
-            <button 
-              onClick={() => setToast({ show: false, type: 'success', message: '' })}
-              className="ml-3 text-white hover:text-gray-200"
-              aria-label="Cerrar notificación"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        </div>
+    <div className="space-y-2">
+      <label className="flex min-h-touch cursor-pointer items-center gap-2 rounded-control border border-white/30 px-3 text-sm focus-within:ring-2 focus-within:ring-brand-orange">
+        <Upload className="h-4 w-4 shrink-0 text-brand-orange-300" aria-hidden="true" />
+        <span className="truncate">{file ? file.name : 'Adjuntar CV (PDF o Word)'}</span>
+        <input type="file" accept=".pdf,.doc,.docx" onChange={select} className="sr-only" />
+      </label>
+      {file && (
+        <button
+          type="button"
+          onClick={send}
+          disabled={sending}
+          className="min-h-touch w-full rounded-control bg-brand-orange-600 font-semibold text-white hover:bg-brand-orange-700 disabled:opacity-60"
+        >
+          {sending ? 'Enviando…' : 'Enviar CV'}
+        </button>
       )}
-      
-    <footer className="bg-[#022550] text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="py-8 sm:py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
-          {/* Company Info */}
-          <div className="space-y-4">
-            <div className="flex items-center space-x-2">
-              <img
-                  src="/logo_grande_fondo_azul.svg"
-                  alt="Logo INICIO"
-                  className="w-12 h-12 object-contain"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.src = '/inicio_icono_blanco.svg'; // Fallback
-                    target.onerror = null; // Evitar loop infinito
-                  }}
-                />
-              <span className="text-lg sm:text-xl font-bold">
-                <span>Inicio</span> Negocios{' '}
-                <span >Inmobiliarios</span>
-              </span>
-            </div>
-            <div className="h-2" />
-            <span className="text-sm text-white/80">
-              Conrado Cazzola Matricula CPI: 6842.
-            </span>
-            <p className="text-white/80 text-sm">
-              Tu inmobiliaria de confianza.
-            </p>
-            <div className="flex space-x-3">
-              {[
-                { href: contacto.facebook, Icon: Facebook, label: 'Síguenos en Facebook' },
-                { href: contacto.instagram, Icon: Instagram, label: 'Síguenos en Instagram' },
-              ]
-                .filter(({ href }) => href.startsWith('https://'))
-                .map(({ href, Icon, label }) => (
-                  <Button
-                    key={label}
-                    size="icon"
-                    variant="ghost"
-                    className="hover:bg-white/10 text-white hover:text-white transition-colors duration-300"
-                    asChild
-                  >
-                    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
-                      <Icon className="h-5 w-5" />
-                    </a>
-                  </Button>
-                ))}
-            </div>
-          </div>
+      <p role="status" className={status?.ok ? 'text-sm text-green-300' : 'text-sm text-brand-orange-300'}>
+        {status?.message}
+      </p>
+    </div>
+  );
+};
 
-          {/* Services */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-[#ec520b] border-b border-[#ec520b]/20 pb-2">
-              Servicios
-            </h3>
-            <ul className="space-y-2">
-              <li>
-                <Link 
-                  to="/nuestros-servicios#ventas" 
-                  className="text-sm text-white/80 hover:text-[#ec520b] transition-colors duration-300"
-                >
-                  Venta de Propiedades
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  to="/nuestros-servicios#alquileres" 
-                  className="text-sm text-white/80 hover:text-[#ec520b] transition-colors duration-300"
-                >
-                  Alquileres
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  to="/nuestros-servicios#tasaciones" 
-                  className="text-sm text-white/80 hover:text-[#ec520b] transition-colors duration-300"
-                >
-                  Tasaciones
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  to="/nuestros-servicios#legales" 
-                  className="text-sm text-white/80 hover:text-[#ec520b] transition-colors duration-300"
-                >
-                  Asesoría Legal
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  to="/nuestros-servicios#contabilidad" 
-                  className="text-sm text-white/80 hover:text-[#ec520b] transition-colors duration-300"
-                >
-                  Asesoría Contable
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  to="/nuestros-servicios#administraciones" 
-                  className="text-sm text-white/80 hover:text-[#ec520b] transition-colors duration-300"
-                >
-                  Administraciones
-                </Link>
-              </li>
-            </ul>
-          </div>
+const Title = ({ children }: { children: React.ReactNode }) => (
+  <h2 className="mb-4 text-eyebrow font-bold uppercase text-brand-orange-300">{children}</h2>
+);
 
-          {/* Contact Info */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-[#ec520b] border-b border-[#ec520b]/20 pb-2">
-              Contacto
-            </h3>
-            <div className="space-y-3">
-              <div className="flex items-center space-x-3">
-                <Phone className="h-4 w-4 text-[#ec520b]" />
-                <span className="text-sm text-white/80">{contacto.phone}</span>
-              </div>
-              <div className="flex items-center space-x-3">
-                <Mail className="h-4 w-4 text-[#ec520b]" />
-                <span className="text-sm text-white/80">{contacto.email}</span>
-              </div>
-              <div className="flex items-center space-x-3">
-                <MapPin className="h-4 w-4 text-[#ec520b]" />
-                <span className="text-sm text-white/80">{contacto.address}</span>
-              </div>
-            </div>
-          </div>
+const Footer = () => {
+  const contacto = useSiteContent('contacto');
+  const social = [
+    { href: contacto.facebook, Icon: Facebook, label: 'Facebook' },
+    { href: contacto.instagram, Icon: Instagram, label: 'Instagram' },
+  ].filter(({ href }) => href.startsWith('https://'));
+  const linkClass = 'inline-flex min-h-touch items-center gap-3 text-sm text-white/85 hover:text-white hover:underline';
 
-          {/* Trabaja con Nosotros */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-[#ec520b] border-b border-[#ec520b]/20 pb-2">
-              Trabaja con Nosotros
-            </h3>
-            <p className="text-sm text-white/80">
-              ¿Te apasiona el mercado inmobiliario? Únete a nuestro equipo y crece profesionalmente.
-            </p>
-            <div className="space-y-2">
-              <div className="relative">
-                <input
-                  type="file"
-                  id="cv-upload"
-                  accept=".pdf,.doc,.docx"
-                  onChange={handleFileChange}
-                  className="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  aria-label="Adjuntar CV"
-                />
-                <div className="peer-focus-visible:ring-2 peer-focus-visible:ring-[#ec520b] bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white/80 hover:bg-white/15 transition-colors duration-300 cursor-pointer flex items-center justify-between">
-                  <span className="flex items-center">
-                    <Upload className="h-4 w-4 mr-2 text-[#ec520b]" />
-                    {selectedFile ? selectedFile.name : 'Adjuntar CV (PDF)'}
-                  </span>
-                </div>
-              </div>
-              {selectedFile && (
-                <p className="text-xs text-white/60 flex items-center">
-                  ✓ Archivo seleccionado: {selectedFile.name}
-                </p>
-              )}
-              <Button 
-                onClick={handleSubmitCV}
-                className="w-full bg-[#ec520b] hover:bg-[#d64807] text-white font-semibold shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300 border border-[#ec520b]/20"
-                disabled={!selectedFile || uploading || loading}
-              >
-                {(uploading || loading) ? (
-                  <div className="flex items-center justify-center">
-                    <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
-                    Enviando...
-                  </div>
-                ) : (
-                  'Enviar CV'
-                )}
-              </Button>
-            </div>
+  return (
+    <footer className="bg-brand-navy-900 text-white">
+      <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <p className="flex items-center gap-3 font-poppins text-lg font-bold">
+            <img src="/logo_grande_fondo_azul.svg" alt="" width={48} height={48} loading="lazy" className="h-12 w-12 object-contain" />
+            Inicio Negocios Inmobiliarios
+          </p>
+          <p className="mt-4 text-sm text-white/85">Tu inmobiliaria de confianza.</p>
+          <p className="mt-1 text-sm text-white/85">Conrado Cazzola · Matrícula CPI 6842</p>
+          <div className="mt-4 flex gap-2">
+            {social.map(({ href, Icon, label }) => (
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`Seguinos en ${label}`} className="flex h-touch w-touch items-center justify-center rounded-control bg-white/10 hover:bg-white/20">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </a>
+            ))}
           </div>
         </div>
-        {/* Footer Bottom */}
-        <div className="py-6 border-t border-white/20">
-          <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-            <div className="text-sm text-white/80">
-              © 2025 Inicio Negocios Inmobiliarios. Todos los derechos reservados.
-            </div>
-            {/* <div className="flex space-x-6">
-              <Link 
-                to="/privacidad" 
-                className="text-sm text-white/80 hover:text-[#ec520b] transition-colors duration-300"
-              >
-                Política de Privacidad
-              </Link>
-              <Link 
-                to="/terminos" 
-                className="text-sm text-white/80 hover:text-[#ec520b] transition-colors duration-300"
-              >
-                Términos de Uso
-              </Link>
-            </div> */}
-          </div>
+
+        <nav aria-label="Servicios">
+          <Title>Servicios</Title>
+          <ul>
+            {SERVICE_LINKS.map((service) => (
+              <li key={service.to}>
+                <Link to={service.to} className={linkClass}>{service.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div>
+          <Title>Contacto</Title>
+          <ul className="[overflow-wrap:anywhere]">
+            <li>
+              <a href={telHref(contacto.phone)} className={linkClass}>
+                <Phone className="h-4 w-4 shrink-0 text-brand-orange-300" aria-hidden="true" />{contacto.phone}
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${contacto.email}`} className={linkClass}>
+                <Mail className="h-4 w-4 shrink-0 text-brand-orange-300" aria-hidden="true" />{contacto.email}
+              </a>
+            </li>
+            <li className="flex min-h-touch items-center gap-3 text-sm text-white/85">
+              <MapPin className="h-4 w-4 shrink-0 text-brand-orange-300" aria-hidden="true" />{contacto.address}
+            </li>
+            {contacto.hours && (
+              <li className="flex min-h-touch items-center gap-3 text-sm text-white/85">
+                <Clock className="h-4 w-4 shrink-0 text-brand-orange-300" aria-hidden="true" />{contacto.hours}
+              </li>
+            )}
+          </ul>
         </div>
-      </div>
+
+        <div>
+          <Title>Trabajá con nosotros</Title>
+          <p className="mb-3 text-sm text-white/85">¿Te apasiona el mercado inmobiliario? Sumate al equipo.</p>
+          <CvUpload />
+        </div>
+      </Container>
+      {/* pb extra: el boton flotante de WhatsApp no tapa el texto. */}
+      <Container className="border-t border-white/15 pb-24 pt-6 text-sm text-white/75 sm:pb-6">
+        © {new Date().getFullYear()} Inicio Negocios Inmobiliarios. Todos los derechos reservados.
+      </Container>
     </footer>
-    </>
   );
 };
 

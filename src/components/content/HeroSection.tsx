@@ -1,51 +1,52 @@
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import SearchForm from '@/components/SearchForm';
-import { Button } from '@/components/ui/button';
+import Container from '@/components/layout/Container';
 import { useSiteContent } from '@/hooks/useSiteContent';
 import { isSafeLink } from '@/lib/contact';
-import heroImage from '@/assets/hero-bg.jpg';
+
+const DEFAULT_SRCSET = '/img/hero-640.webp 640w, /img/hero-1024.webp 1024w, /img/hero-1600.webp 1600w';
 
 const HeroSection = () => {
   const hero = useSiteContent('home.hero');
   const showCta = hero.ctaText && hero.ctaLink && isSafeLink(hero.ctaLink);
+  const ctaClass = 'mt-5 inline-flex min-h-touch items-center gap-2 font-semibold text-white underline underline-offset-4';
+  const cta = (
+    <>
+      {hero.ctaText}
+      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </>
+  );
 
   return (
-    <section
-      className="relative min-h-[60vh] sm:min-h-[55vh] flex items-center justify-center bg-cover bg-center bg-no-repeat pb-20"
-      style={{ backgroundImage: `url("${hero.image || heroImage}")` }}
-    >
-      <div className="absolute inset-0 bg-gradient-hero opacity-80"></div>
-      <div className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <div className="animate-fade-in pt-8 sm:pt-0">
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-6 font-poppins break-words">
-            {hero.title}
-            {hero.titleHighlight && (
-              <span className="bg-gradient-to-r from-[#ff7b25] to-[#ff5e00] bg-clip-text text-transparent">
-                {' '}
-                {hero.titleHighlight}
-              </span>
-            )}
-          </h1>
-          {hero.subtitle && (
-            <p className="text-xl text-white/90 mb-8 max-w-2xl mx-auto font-montserrat break-words">{hero.subtitle}</p>
-          )}
-          {showCta && (
-            <Button asChild size="lg" className="mb-8 bg-[#ec520b] hover:bg-[#d64807] text-white font-semibold">
-              {hero.ctaLink.startsWith('/') ? (
-                <Link to={hero.ctaLink}>{hero.ctaText}</Link>
-              ) : (
-                <a href={hero.ctaLink} target="_blank" rel="noopener noreferrer">
-                  {hero.ctaText}
-                </a>
-              )}
-            </Button>
-          )}
-        </div>
-
-        <div className="animate-slide-up">
+    <section className="relative isolate overflow-hidden bg-brand-navy-900 py-12 text-center text-white sm:py-20 lg:py-28">
+      <img
+        src={hero.image || '/img/hero-1024.webp'}
+        srcSet={hero.image ? undefined : DEFAULT_SRCSET}
+        sizes="(max-width: 640px) 320px, 100vw"
+        alt=""
+        width={1600}
+        height={900}
+        {...{ fetchpriority: 'high' }}
+        className="absolute inset-0 -z-20 h-full w-full object-cover"
+      />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-brand-navy-900/85 via-brand-navy/70 to-brand-navy-900/90" />
+      <Container width="medium">
+        <h1 className="font-poppins text-display font-bold break-words">
+          {hero.title}
+          {hero.titleHighlight && <span className="text-brand-orange-300"> {hero.titleHighlight}</span>}
+        </h1>
+        {hero.subtitle && <p className="mx-auto mt-4 max-w-2xl text-lead text-white/90 break-words">{hero.subtitle}</p>}
+        <div className="mt-8">
           <SearchForm />
         </div>
-      </div>
+        {showCta &&
+          (hero.ctaLink.startsWith('/') ? (
+            <Link to={hero.ctaLink} className={ctaClass}>{cta}</Link>
+          ) : (
+            <a href={hero.ctaLink} target="_blank" rel="noopener noreferrer" className={ctaClass}>{cta}</a>
+          ))}
+      </Container>
     </section>
   );
 };

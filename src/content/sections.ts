@@ -120,6 +120,41 @@ export const SECTIONS: SectionSpec[] = [
     },
   },
   {
+    key: 'home.titulos',
+    label: 'Títulos del inicio',
+    description: 'Encabezados de servicios, testimonios y preguntas.',
+    fields: [
+      { name: 'servicios', label: 'Título de servicios', kind: 'text', max: 60, required: true },
+      { name: 'serviciosSubtitle', label: 'Subtítulo de servicios', kind: 'textarea', max: 180 },
+      { name: 'testimonios', label: 'Título de testimonios', kind: 'text', max: 60, required: true },
+      { name: 'faq', label: 'Título de preguntas frecuentes', kind: 'text', max: 60, required: true },
+    ],
+  },
+  {
+    key: 'home.porque',
+    label: 'Por qué elegirnos',
+    description: 'Los motivos numerados del inicio.',
+    list: {
+      max: 6,
+      itemLabel: 'Motivo',
+      fields: [
+        { name: 'title', label: 'Título', kind: 'text', max: 30, required: true },
+        { name: 'text', label: 'Texto', kind: 'textarea', max: 120, required: true },
+      ],
+    },
+  },
+  {
+    key: 'home.cta',
+    label: 'Llamado final',
+    description: 'El último bloque del inicio, antes del formulario.',
+    fields: [
+      { name: 'title', label: 'Título', kind: 'text', max: 70, required: true },
+      { name: 'text', label: 'Texto', kind: 'textarea', max: 180 },
+      { name: 'buttonText', label: 'Texto del botón', kind: 'text', max: 30, required: true },
+      { name: 'image', label: 'Foto de fondo', kind: 'image' },
+    ],
+  },
+  {
     key: 'contacto',
     label: 'Datos de contacto',
     description: 'Teléfono, WhatsApp, email y redes de todo el sitio.',

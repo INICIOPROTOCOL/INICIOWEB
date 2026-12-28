@@ -20,6 +20,14 @@ export default {
 		},
 		extend: {
 			colors: {
+				// Marca. Los pares texto/fondo permitidos estan en docs/ux/design-system.md
+				// y se verifican en src/design/contrast.test.ts.
+				brand: {
+					navy: { 50: '#f0f4fa', 100: '#dde6f2', 700: '#0a3670', DEFAULT: '#022550', 900: '#011a3a' },
+					orange: { 50: '#fff4ed', 300: '#ff9a5c', DEFAULT: '#ec520b', 600: '#c24106', 700: '#9f3605' },
+				},
+				ink: { DEFAULT: '#1a2333', muted: '#4b5567' },
+				whatsapp: { DEFAULT: '#0f7a37', hover: '#0b622c' },
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
@@ -74,7 +82,23 @@ export default {
 					ring: 'hsl(var(--sidebar-ring))'
 				}
 			},
+			fontSize: {
+				display: ['clamp(2.25rem, 1.5rem + 3.2vw, 3.75rem)', { lineHeight: '1.08', letterSpacing: '-0.02em' }],
+				h1: ['clamp(1.875rem, 1.4rem + 2vw, 3rem)', { lineHeight: '1.12', letterSpacing: '-0.015em' }],
+				h2: ['clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem)', { lineHeight: '1.18', letterSpacing: '-0.01em' }],
+				h3: ['1.125rem', { lineHeight: '1.4' }],
+				lead: ['clamp(1rem, 0.95rem + 0.3vw, 1.125rem)', { lineHeight: '1.65' }],
+				eyebrow: ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.12em' }],
+			},
+			spacing: {
+				section: 'clamp(3rem, 2rem + 4vw, 6rem)',
+				gutter: 'clamp(1rem, 0.5rem + 2vw, 2rem)',
+				header: '4rem',
+				touch: '2.75rem',
+			},
 			borderRadius: {
+				card: '1rem',
+				control: '0.625rem',
 				lg: 'var(--radius)',
 				md: 'calc(var(--radius) - 2px)',
 				sm: 'calc(var(--radius) - 4px)'
@@ -86,6 +110,9 @@ export default {
 				'gradient-accent': 'var(--gradient-accent)'
 			},
 			boxShadow: {
+				card: '0 1px 2px rgb(2 37 80 / 0.06), 0 1px 3px rgb(2 37 80 / 0.08)',
+				raised: '0 12px 32px -12px rgb(2 37 80 / 0.22)',
+				overlay: '0 24px 60px -16px rgb(1 26 58 / 0.45)',
 				'elegant': 'var(--shadow-elegant)',
 				'sm': 'var(--shadow-sm)',
 				'md': 'var(--shadow-md)',
@@ -117,9 +144,10 @@ export default {
 				'slide-up': 'slide-up 0.4s ease-out'
 			},
 			fontFamily: {
-				'poppins': ['Poppins', 'sans-serif'],
+				'poppins': ['Poppins', 'Poppins-fallback', 'sans-serif'],
+				'site': ['Montserrat', 'Montserrat-fallback', 'system-ui', 'sans-serif'],
 				'raleway': ['Raleway', 'sans-serif'],
-				'montserrat': ['Montserrat', 'sans-serif'],
+				'montserrat': ['Montserrat', 'Montserrat-fallback', 'sans-serif'],
 			}
 		}
 	},

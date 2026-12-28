@@ -2,6 +2,8 @@ import Footer from '@/components/Footer';
 import ContactForm from '@/components/ContactForm';
 import AboutIntro from '@/components/content/AboutIntro';
 import Faq from '@/components/content/Faq';
+import FinalCta from '@/components/content/FinalCta';
+import WhyUs from '@/components/content/WhyUs';
 import FeaturedHeading from '@/components/content/FeaturedHeading';
 import HeroSection from '@/components/content/HeroSection';
 import ServicesSection from '@/components/content/ServicesSection';
@@ -32,6 +34,18 @@ function renderSection(section: SectionKey, value: SiteContent[SectionKey]) {
       return <Testimonials />;
     case 'home.faq':
       return <Faq />;
+    case 'home.titulos':
+      return (
+        <>
+          <ServicesSection />
+          <Testimonials />
+          <Faq />
+        </>
+      );
+    case 'home.porque':
+      return <WhyUs />;
+    case 'home.cta':
+      return <FinalCta />;
     case 'contacto':
       return (
         <>

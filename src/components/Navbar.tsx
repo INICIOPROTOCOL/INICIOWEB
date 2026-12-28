@@ -63,7 +63,7 @@ const Navbar = () => {
                 Nuestros Servicios
               </Link>
               {/* Dropdown con zona extendida de hover para mejor UX */}
-              <div className="absolute left-0 mt-0 w-52 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 ease-in-out z-20">
+              <div className="absolute left-0 mt-0 w-52 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-300 ease-in-out z-20">
                 {/* Área invisible de conexión para evitar que se cierre el menú */}
                 <div className="h-2 w-full"></div>
                 <div className="bg-white rounded-md shadow-lg border border-gray-200 py-2">
@@ -110,6 +110,7 @@ const Navbar = () => {
                 variant="ghost"
                 size="icon"
                 className="lg:hidden hover:bg-[#ec520b] transition-colors"
+                aria-label="Abrir menú"
               >
                 <Menu className="h-6 w-6 text-white" />
               </Button>

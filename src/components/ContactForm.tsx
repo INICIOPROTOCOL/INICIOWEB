@@ -280,7 +280,7 @@ const ContactForm = ({
       {modal.open && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center">
           <div className="bg-white rounded-xl shadow-2xl p-8 max-w-sm w-full text-center relative">
-            <button className="absolute top-2 right-2 text-gray-400 hover:text-[#ec520b]" onClick={() => setModal({ ...modal, open: false })}>
+            <button type="button" aria-label="Cerrar" className="absolute top-2 right-2 text-gray-400 hover:text-[#ec520b]" onClick={() => setModal({ ...modal, open: false })}>
               &times;
             </button>
             {modal.success ? (

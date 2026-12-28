@@ -358,7 +358,7 @@ const Properties = () => {
               )}
             </Button>
             <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-[150px] h-9 bg-white border-gray-300 text-gray-800 text-xs">
+              <SelectTrigger aria-label="Ordenar" className="w-[150px] h-9 bg-white border-gray-300 text-gray-800 text-xs">
                 <SelectValue placeholder="Ordenar" />
               </SelectTrigger>
               <SelectContent>
@@ -375,7 +375,7 @@ const Properties = () => {
           {/* Desktop: filtros inline, compactos, en una sola fila */}
           <div className="hidden lg:flex gap-2.5 items-center">
             <Select value={operacion} onValueChange={handleOperacionChange}>
-              <SelectTrigger className="w-[145px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
+              <SelectTrigger aria-label="Operación" className="w-[145px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
                 <SelectValue placeholder="Operación" />
               </SelectTrigger>
               <SelectContent>
@@ -389,7 +389,7 @@ const Properties = () => {
             </Select>
 
             <Select value={tipo} onValueChange={handleTipoChange}>
-              <SelectTrigger className="w-[140px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
+              <SelectTrigger aria-label="Tipo de propiedad" className="w-[140px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
                 <SelectValue placeholder="Tipo" />
               </SelectTrigger>
               <SelectContent>
@@ -403,7 +403,7 @@ const Properties = () => {
             </Select>
 
             <Select value={ubicacionSeleccionada} onValueChange={handleUbicacionChange}>
-              <SelectTrigger className="w-[170px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
+              <SelectTrigger aria-label="Ubicación" className="w-[170px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
                 <SelectValue placeholder="Ubicación" />
               </SelectTrigger>
               <SelectContent>
@@ -424,7 +424,7 @@ const Properties = () => {
             </Select>
 
             <Select value={habitaciones} onValueChange={(v) => setHabitaciones(v === '0' ? '' : v)}>
-              <SelectTrigger className="w-[115px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
+              <SelectTrigger aria-label="Habitaciones" className="w-[115px] h-9 bg-white border-gray-300 text-gray-800 text-sm">
                 <SelectValue placeholder="Habitaciones" />
               </SelectTrigger>
               <SelectContent>
@@ -441,6 +441,7 @@ const Properties = () => {
               <input
                 type="number"
                 className="w-20 border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm text-gray-800"
+                aria-label="Precio mínimo"
                 placeholder="Mín."
                 value={precioMin}
                 onChange={e => setPrecioMin(e.target.value)}
@@ -450,6 +451,7 @@ const Properties = () => {
               <input
                 type="number"
                 className="w-20 border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm text-gray-800"
+                aria-label="Precio máximo"
                 placeholder="Máx."
                 value={precioMax}
                 onChange={e => setPrecioMax(e.target.value)}
@@ -458,7 +460,7 @@ const Properties = () => {
             </div>
 
             <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-[170px] h-9 bg-white border-gray-300 text-gray-800 text-sm ml-auto">
+              <SelectTrigger aria-label="Ordenar por" className="w-[170px] h-9 bg-white border-gray-300 text-gray-800 text-sm ml-auto">
                 <SelectValue placeholder="Ordenar por" />
               </SelectTrigger>
               <SelectContent>
@@ -480,31 +482,31 @@ const Properties = () => {
               {operacion && (
                 <span className="bg-[#ec520b] text-white px-2.5 py-0.5 rounded-full text-xs flex items-center">
                   {getOperacionName(operacion)}
-                  <button onClick={() => handleOperacionChange('')} className="ml-1.5 hover:text-gray-200">×</button>
+                  <button type="button" aria-label="Quitar filtro de operación" onClick={() => handleOperacionChange('')} className="ml-1.5 hover:text-gray-200">×</button>
                 </span>
               )}
               {tipo && (
                 <span className="bg-[#ec520b] text-white px-2.5 py-0.5 rounded-full text-xs flex items-center">
                   {getTipoName(tipo)}
-                  <button onClick={() => handleTipoChange('')} className="ml-1.5 hover:text-gray-200">×</button>
+                  <button type="button" aria-label="Quitar filtro de tipo" onClick={() => handleTipoChange('')} className="ml-1.5 hover:text-gray-200">×</button>
                 </span>
               )}
               {ubicacionSeleccionada && (
                 <span className="bg-[#ec520b] text-white px-2.5 py-0.5 rounded-full text-xs flex items-center">
                   {getUbicacionName(ubicacionSeleccionada)}
-                  <button onClick={() => handleUbicacionChange('')} className="ml-1.5 hover:text-gray-200">×</button>
+                  <button type="button" aria-label="Quitar filtro de ubicación" onClick={() => handleUbicacionChange('')} className="ml-1.5 hover:text-gray-200">×</button>
                 </span>
               )}
               {habitaciones && (
                 <span className="bg-[#ec520b] text-white px-2.5 py-0.5 rounded-full text-xs flex items-center">
                   {habitaciones} hab.
-                  <button onClick={() => setHabitaciones('')} className="ml-1.5 hover:text-gray-200">×</button>
+                  <button type="button" aria-label="Quitar filtro de habitaciones" onClick={() => setHabitaciones('')} className="ml-1.5 hover:text-gray-200">×</button>
                 </span>
               )}
               {(precioMin || precioMax) && (
                 <span className="bg-[#ec520b] text-white px-2.5 py-0.5 rounded-full text-xs flex items-center">
                   {precioMin || '0'} - {precioMax || '∞'}
-                  <button onClick={() => { setPrecioMin(''); setPrecioMax(''); }} className="ml-1.5 hover:text-gray-200">×</button>
+                  <button type="button" aria-label="Quitar filtro de precio" onClick={() => { setPrecioMin(''); setPrecioMax(''); }} className="ml-1.5 hover:text-gray-200">×</button>
                 </span>
               )}
             </div>
@@ -657,11 +659,11 @@ const Properties = () => {
             <div className="flex flex-col gap-4 items-stretch">
               {/* Tipo de Operación */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
+                <label htmlFor="filtro-operacion" className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
                   Tipo de Operación
                 </label>
                 <Select value={operacion} onValueChange={handleOperacionChange}>
-                  <SelectTrigger className="w-full bg-white border-gray-300 text-gray-800">
+                  <SelectTrigger id="filtro-operacion" className="w-full bg-white border-gray-300 text-gray-800">
                     <SelectValue placeholder="Todas" />
                   </SelectTrigger>
                   <SelectContent>
@@ -677,11 +679,11 @@ const Properties = () => {
 
               {/* Tipo de Propiedad */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
+                <label htmlFor="filtro-tipo" className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
                   Tipo de Propiedad
                 </label>
                 <Select value={tipo} onValueChange={handleTipoChange}>
-                  <SelectTrigger className="w-full bg-white border-gray-300 text-gray-800">
+                  <SelectTrigger id="filtro-tipo" className="w-full bg-white border-gray-300 text-gray-800">
                     <SelectValue placeholder="Todos los tipos" />
                   </SelectTrigger>
                   <SelectContent>
@@ -697,11 +699,11 @@ const Properties = () => {
 
               {/* Ubicación */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
+                <label htmlFor="filtro-ubicacion" className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
                   Ubicación
                 </label>
                 <Select value={ubicacionSeleccionada} onValueChange={handleUbicacionChange}>
-                  <SelectTrigger className="w-full bg-white border-gray-300 text-gray-800">
+                  <SelectTrigger id="filtro-ubicacion" className="w-full bg-white border-gray-300 text-gray-800">
                     <SelectValue placeholder="Todas las ubicaciones" />
                   </SelectTrigger>
                   <SelectContent>
@@ -724,11 +726,11 @@ const Properties = () => {
 
               {/* Habitaciones */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
+                <label htmlFor="filtro-habitaciones" className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
                   Habitaciones
                 </label>
                 <Select value={habitaciones} onValueChange={(v) => setHabitaciones(v === '0' ? '' : v)}>
-                  <SelectTrigger className="w-full bg-white border-gray-300 text-gray-800">
+                  <SelectTrigger id="filtro-habitaciones" className="w-full bg-white border-gray-300 text-gray-800">
                     <SelectValue placeholder="Todas" />
                   </SelectTrigger>
                   <SelectContent>
@@ -744,13 +746,15 @@ const Properties = () => {
 
               {/* Precio */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
+                <label htmlFor="filtro-precio" className="block text-sm font-medium text-gray-700 mb-2 font-montserrat">
                   Precio (rango)
                 </label>
                 <div className="flex gap-2">
                   <input
+                    id="filtro-precio"
                     type="number"
                     className="w-1/2 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800"
+                    aria-label="Precio mínimo"
                     placeholder="Mín"
                     value={precioMin}
                     onChange={e => setPrecioMin(e.target.value)}
@@ -760,6 +764,7 @@ const Properties = () => {
                   <input
                     type="number"
                     className="w-1/2 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800"
+                    aria-label="Precio máximo"
                     placeholder="Máx"
                     value={precioMax}
                     onChange={e => setPrecioMax(e.target.value)}

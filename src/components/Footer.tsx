@@ -141,6 +141,7 @@ const Footer = () => {
             <button 
               onClick={() => setToast({ show: false, type: 'success', message: '' })}
               className="ml-3 text-white hover:text-gray-200"
+              aria-label="Cerrar notificación"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -293,10 +294,10 @@ const Footer = () => {
                   id="cv-upload"
                   accept=".pdf,.doc,.docx"
                   onChange={handleFileChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  className="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   aria-label="Adjuntar CV"
                 />
-                <div className="bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white/80 hover:bg-white/15 transition-colors duration-300 cursor-pointer flex items-center justify-between">
+                <div className="peer-focus-visible:ring-2 peer-focus-visible:ring-[#ec520b] bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white/80 hover:bg-white/15 transition-colors duration-300 cursor-pointer flex items-center justify-between">
                   <span className="flex items-center">
                     <Upload className="h-4 w-4 mr-2 text-[#ec520b]" />
                     {selectedFile ? selectedFile.name : 'Adjuntar CV (PDF)'}

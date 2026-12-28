@@ -213,20 +213,22 @@ const TiposOperacion: React.FC = () => {
                       <p className="text-sm text-gray-600 mt-1 line-clamp-2">{tipo.descripcion}</p>
                     )}
                   </div>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-2">
+                  <div className="flex gap-1 ml-2">
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label="Editar"
                       onClick={() => handleEdit(tipo)}
-                      className="h-8 w-8 p-0 text-[#022550] hover:bg-[#022550] hover:text-white"
+                      className="h-11 w-11 p-0 text-[#022550] hover:bg-[#022550] hover:text-white"
                     >
                       <Edit2 className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label="Eliminar"
                       onClick={() => handleDelete(tipo.id)}
-                      className="h-8 w-8 p-0 text-red-500 hover:bg-red-50 hover:text-red-700"
+                      className="h-11 w-11 p-0 text-red-500 hover:bg-red-50 hover:text-red-700"
                       disabled={loading}
                     >
                       <Trash2 className="h-4 w-4" />

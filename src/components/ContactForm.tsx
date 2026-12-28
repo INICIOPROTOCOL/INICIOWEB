@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useApiRequest } from '@/hooks/useApiRequest';
 import { apiClient } from '@/lib/apiClient';
+import { contactRejectionMessage } from '@/lib/contactError';
 import { Card, CardContent } from '@/components/ui/card';
 import { useSiteContent } from '@/hooks/useSiteContent';
 import { waHref, WA_GENERAL } from '@/lib/contact';
@@ -175,11 +176,17 @@ const ContactForm = ({
     
 	    try {
 	      let submitted = false;
+	      let rejection: string | null = null;
 
 	      await request(async () => {
-        const { data: result } = await apiClient.post('/contactos', payload);
-	        submitted = true;
-	        return result;
+        try {
+          const { data: result } = await apiClient.post('/contactos', payload);
+          submitted = true;
+          return result;
+        } catch (err) {
+          rejection = contactRejectionMessage(err);
+          if (!rejection) throw err;
+        }
 	      });
 	      
 	      if (submitted) {
@@ -208,7 +215,7 @@ const ContactForm = ({
           mensaje: ''
         });
       } else {
-        showToast('error', `Error al enviar: ${error}`);
+        showToast('error', rejection ?? `Error al enviar: ${error}`);
       }
     } catch (err) {
       showToast('error', `Error al enviar: ${err instanceof Error ? err.message : 'Error desconocido'}`);
